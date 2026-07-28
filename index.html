@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<title>FSTD Risk Management</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#EEF2F8;
+  --bg-panel:#FFFFFF;
+  --bg-panel-2:#F3F6FB;
+  --bg-hover:#E9EFF8;
+  --border:#DCE4F0;
+  --border-soft:#E6ECF5;
+  --amber:#C6811C;
+  --amber-soft:#F3D9AE;
+  --high:#D6383D;
+  --mid:#C6811C;
+  --low:#2C9A6A;
+  --text:#1C2635;
+  --muted:#66738C;
+  --muted-2:#96A1B7;
+  --mono:'IBM Plex Mono', monospace;
+  --body:'IBM Plex Sans',sans-serif;
+  --display:'Cairo','IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg-deep);color:var(--text);font-family:var(--body);}
+body{
+  background-image:
+    radial-gradient(ellipse at 12% -10%, rgba(198,129,28,0.08), transparent 45%),
+    radial-gradient(ellipse at 90% 0%, rgba(44,154,106,0.06), transparent 40%);
+  min-height:100vh;
+}
+::selection{background:var(--amber-soft);color:#1C2635;}
+.wrap{max-width:1360px;margin:0 auto;padding:22px 22px 60px;}
+.hidden{display:none !important;}
+
+/* ---------- Top bar ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;margin-bottom:20px;box-shadow:0 1px 2px rgba(28,38,53,0.04);}
+.topbar .tb-left{display:flex;align-items:center;gap:12px;}
+.topbar .tb-title{font-family:var(--display);font-weight:800;font-size:15px;}
+.topbar .tb-badge{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--amber);background:rgba(198,129,28,.12);padding:3px 8px;border-radius:20px;text-transform:uppercase;}
+.topbar .tb-right{display:flex;gap:8px;align-items:center;}
+.btn{font-family:var(--body);font-size:13px;font-weight:600;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid var(--border);background:var(--bg-panel-2);color:var(--text);transition:.12s;}
+.btn:hover{background:var(--bg-hover);}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#fff;}
+.btn.primary:hover{background:#B5760E;}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted);}
+.btn.ghost:hover{background:var(--bg-hover);color:var(--text);}
+.btn.small{padding:6px 10px;font-size:12px;}
+.btn.danger{color:var(--high);}
+.save-indicator{font-family:var(--mono);font-size:11px;color:var(--low);display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .3s;}
+.save-indicator.show{opacity:1;}
+.save-indicator .sdot{width:6px;height:6px;border-radius:50%;background:var(--low);}
+
+/* ---------- Header ---------- */
+.header{margin-bottom:18px;}
+.brand-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.brand-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(198,129,28,.5);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+h1{font-family:var(--display);font-weight:800;font-size:26px;margin:0 0 6px;letter-spacing:.2px;color:var(--text);}
+.subtitle{color:var(--muted);font-size:13.5px;max-width:720px;line-height:1.6;}
+
+/* ---------- Entry page ---------- */
+.entry-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+.entry-toolbar .et-left{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.entry-search{background:var(--bg-panel-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--body);font-size:13px;outline:none;min-width:220px;}
+.entry-search:focus{border-color:var(--amber);}
+.entry-select{background:var(--bg-panel-2);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font-family:var(--body);font-size:13px;outline:none;}
+
+.entry-panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:0 1px 2px rgba(28,38,53,0.04);overflow-x:auto;}
+table.entry-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:1400px;}
+.entry-table thead th{text-align:left;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:10px 8px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg-panel-2);position:sticky;top:0;}
+.entry-table tbody td{padding:6px;vertical-align:top;border-bottom:1px solid var(--border-soft);}
+.entry-table tbody tr:hover{background:var(--bg-hover);}
+.entry-table tbody tr.new-row{background:rgba(44,154,106,.06);}
+.cell-input, .cell-select, .cell-textarea{
+  width:100%;background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 7px;
+  color:var(--text);font-family:var(--body);font-size:12.5px;outline:none;resize:none;
+}
+.cell-input:hover, .cell-select:hover, .cell-textarea:hover{background:var(--bg-panel-2);}
+.cell-input:focus, .cell-select:focus, .cell-textarea:focus{background:#fff;border-color:var(--amber);box-shadow:0 0 0 2px rgba(198,129,28,.12);}
+.cell-textarea{min-height:38px;line-height:1.4;font-family:var(--body);}
+.col-no{width:44px;}
+.col-month{width:120px;}
+.col-fstd{width:150px;}
+.col-sr{width:70px;}
+.col-details{width:260px;}
+.col-cat{width:110px;}
+.col-rep{width:100px;}
+.col-risk{width:110px;}
+.col-status{width:220px;}
+.col-action{width:220px;}
+.col-closed{width:70px;text-align:center;}
+.col-del{width:56px;text-align:center;position:sticky;right:0;background:var(--bg-panel);box-shadow:-6px 0 8px -6px rgba(28,38,53,0.15);}
+.entry-table thead th.col-del{background:var(--bg-panel-2);}
+.entry-table tbody tr:hover td.col-del{background:var(--bg-hover);}
+.entry-table tbody tr.new-row td.col-del{background:#EAFAF2;}
+.risk-select.high-risk{color:var(--high);font-weight:600;}
+.risk-select.mid-risk{color:var(--mid);font-weight:600;}
+.risk-select.low-risk{color:var(--low);font-weight:600;}
+.del-btn{background:var(--bg-panel-2);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:14px;line-height:1;width:30px;height:30px;border-radius:7px;}
+.del-btn:hover{background:rgba(214,56,61,.12);color:var(--high);border-color:rgba(214,56,61,.4);}
+.chk{width:16px;height:16px;cursor:pointer;accent-color:var(--low);}
+
+.entry-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:10px;}
+.entry-footer .count{font-size:12.5px;color:var(--muted);}
+.pager{display:flex;gap:6px;}
+.pager button{background:var(--bg-panel-2);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:6px 12px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+.pager button.active{background:var(--amber);color:#fff;border-color:var(--amber);font-weight:600;}
+.pager button:hover:not(.active){background:var(--bg-hover);color:var(--text);}
+
+.done-bar{position:sticky;bottom:0;margin-top:20px;padding:16px 20px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 -4px 16px rgba(28,38,53,0.08);flex-wrap:wrap;gap:10px;}
+.done-bar .db-text{font-size:13px;color:var(--muted);}
+.done-bar .db-text b{color:var(--text);}
+
+/* ---------- Dashboard page (reused) ---------- */
+.strip-section{margin-bottom:26px;}
+.strip-label{font-family:var(--mono);font-size:11px;color:var(--muted-2);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.strip-label:before{content:"";flex:0 0 14px;height:1px;background:var(--border);}
+.strips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;}
+.strip{
+  flex:1 1 0;min-width:110px;
+  background:linear-gradient(180deg,#FFFFFF,var(--bg-panel-2));
+  border:1px solid var(--border);
+  border-left:4px solid var(--muted-2);
+  border-radius:6px;padding:10px 12px;cursor:pointer;
+  transition:.15s ease;position:relative;
+  box-shadow:0 1px 2px rgba(28,38,53,0.04);
+}
+.strip:hover{background:var(--bg-hover);transform:translateY(-2px);}
+.strip.active{background:var(--bg-hover);box-shadow:0 0 0 1px var(--amber) inset;}
+.strip.high-flag{border-left-color:var(--high);}
+.strip .m{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em;}
+.strip .n{font-family:var(--display);font-weight:800;font-size:22px;margin:4px 0 6px;color:var(--text);}
+.strip .bars{display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden;background:var(--border-soft);}
+.strip .bars span{height:100%;}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:26px;}
+.kpi{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;box-shadow:0 1px 2px rgba(28,38,53,0.04);}
+.kpi .label{font-size:12px;color:var(--muted);margin-bottom:8px;}
+.kpi .value{font-family:var(--mono);font-weight:600;font-size:26px;display:flex;align-items:baseline;gap:6px;color:var(--text);}
+.kpi .value small{font-size:12px;color:var(--muted-2);font-weight:400;}
+.kpi.high .value{color:var(--high);}
+.kpi.mid .value{color:var(--mid);}
+.kpi.low .value{color:var(--low);}
+.kpi.amber .value{color:var(--amber);}
+
+.grid{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start;}
+@media (max-width:900px){.grid{grid-template-columns:1fr;} .kpis{grid-template-columns:repeat(2,1fr);}}
+
+.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:18px;box-shadow:0 1px 2px rgba(28,38,53,0.04);}
+.panel h3{font-family:var(--display);font-size:14px;margin:0 0 14px;color:var(--text);display:flex;align-items:center;justify-content:space-between;}
+.panel h3 .reset{font-family:var(--body);font-size:11px;color:var(--amber);cursor:pointer;font-weight:600;}
+.panel h3 .reset:hover{text-decoration:underline;}
+
+.filters{position:sticky;top:18px;display:flex;flex-direction:column;gap:18px;}
+.filter-group .fg-title{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;}
+.chip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;margin-bottom:4px;cursor:pointer;font-size:13px;border:1px solid transparent;transition:.12s;}
+.chip:hover{background:var(--bg-hover);}
+.chip.on{background:var(--bg-hover);border-color:var(--border);}
+.chip .swatch{width:9px;height:9px;border-radius:2px;flex:0 0 auto;}
+.chip .cnt{font-family:var(--mono);font-size:11px;color:var(--muted-2);}
+.chip.on .cnt{color:var(--text);}
+.search-box{width:100%;background:var(--bg-panel-2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--body);font-size:13px;outline:none;}
+.search-box:focus{border-color:var(--amber);}
+.search-box::placeholder{color:var(--muted-2);}
+
+.charts-row{display:grid;grid-template-columns:1.1fr 1.4fr;gap:18px;margin-bottom:18px;}
+@media (max-width:1150px){.charts-row{grid-template-columns:1fr;}}
+
+.donut-wrap{display:flex;align-items:center;gap:20px;}
+.donut-legend{display:flex;flex-direction:column;gap:10px;flex:1;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:4px 6px;border-radius:6px;}
+.legend-item:hover{background:var(--bg-hover);}
+.legend-item .sw{width:11px;height:11px;border-radius:3px;}
+.legend-item .lbl{flex:1;}
+.legend-item .val{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.legend-item.dim{opacity:.4;}
+
+.hbar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer;}
+.hbar-row .name{width:96px;flex:0 0 96px;font-size:12px;color:var(--muted);text-align:left;font-family:var(--mono);}
+.hbar-track{flex:1;background:var(--bg-panel-2);border-radius:5px;height:20px;position:relative;overflow:hidden;border:1px solid var(--border-soft);}
+.hbar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--amber-soft),var(--amber));transition:width .3s ease;}
+.hbar-row.dim .hbar-fill{opacity:.35;}
+.hbar-row .cnt{width:28px;flex:0 0 28px;font-family:var(--mono);font-size:12px;color:var(--text);}
+
+.trend-chart{display:flex;align-items:flex-end;gap:14px;height:150px;padding:6px 4px 0;}
+.trend-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;cursor:pointer;}
+.trend-stack{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:4px 4px 2px 2px;overflow:hidden;background:var(--bg-panel-2);}
+.trend-stack div{width:100%;}
+.trend-col .tlabel{font-family:var(--mono);font-size:10px;color:var(--muted-2);}
+.trend-col.dim{opacity:.35;}
+
+.table-panel{margin-top:18px;}
+.table-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap;}
+.table-toolbar .count{font-size:13px;color:var(--muted);}
+.table-toolbar .count b{color:var(--text);font-family:var(--mono);}
+table.view-table{width:100%;border-collapse:collapse;font-size:13px;}
+.view-table thead th{text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg-panel);}
+.view-table tbody tr{border-bottom:1px solid var(--border-soft);cursor:pointer;}
+.view-table tbody tr:hover{background:var(--bg-hover);}
+.view-table tbody td{padding:10px;vertical-align:top;}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+.badge.high{background:rgba(214,56,61,.12);color:var(--high);}
+.badge.mid{background:rgba(198,129,28,.14);color:var(--mid);}
+.badge.low{background:rgba(44,154,106,.13);color:var(--low);}
+.badge.closed{background:rgba(44,154,106,.13);color:var(--low);}
+.badge.open{background:rgba(102,115,140,.12);color:var(--muted);}
+.td-sr{font-family:var(--mono);color:var(--muted);font-size:12px;}
+.td-cat{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.td-details{max-width:340px;line-height:1.5;}
+.row-detail{display:none;background:var(--bg-panel-2);}
+.row-detail.show{display:table-row;}
+.row-detail td{padding:14px 16px;color:var(--muted);font-size:12.5px;line-height:1.8;}
+.row-detail .rd-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.row-detail .rd-block b{color:var(--text);display:block;font-size:11px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em;}
+.empty-state{padding:50px 10px;text-align:center;color:var(--muted-2);}
+.dash-pager{display:flex;justify-content:center;gap:6px;margin-top:16px;}
+.dash-pager button{background:var(--bg-panel-2);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:6px 12px;font-family:var(--mono);font-size:12px;cursor:pointer;}
+.dash-pager button.active{background:var(--amber);color:#FFFFFF;border-color:var(--amber);font-weight:600;}
+.dash-pager button:hover:not(.active){background:var(--bg-hover);color:var(--text);}
+
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--border-soft);color:var(--muted-2);font-size:11px;font-family:var(--mono);text-align:center;}
+
+.file-input-hidden{display:none;}
+
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(20,28,42,0.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+.modal-overlay.hidden{display:none;}
+.modal-panel{background:#fff;border-radius:14px;max-width:900px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(20,28,42,0.35);}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;}
+.modal-header h2{font-family:var(--display);font-size:18px;margin:0;color:var(--text);}
+.modal-close{background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;line-height:1;padding:4px 8px;border-radius:6px;}
+.modal-close:hover{background:var(--bg-hover);color:var(--text);}
+.modal-body{padding:20px 22px;}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--border);position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px;}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+.field-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;display:block;}
+.field-input{width:100%;background:var(--bg-panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:var(--body);font-size:14px;outline:none;}
+.field-input:focus{border-color:var(--amber);}
+
+.import-sheet-card{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:var(--bg-panel-2);}
+.import-sheet-card.excluded{opacity:.5;}
+.import-sheet-card .isc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.import-sheet-card .isc-name{font-family:var(--mono);font-size:12.5px;color:var(--text);font-weight:600;}
+.import-sheet-card .isc-badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:20px;background:rgba(44,154,106,.13);color:var(--low);}
+.import-sheet-card .isc-badge.warn{background:rgba(214,56,61,.12);color:var(--high);}
+.import-sheet-card .isc-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;}
+.import-sheet-card .isc-count{font-size:12px;color:var(--muted);white-space:nowrap;}
+.isc-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);}
+
+.file-input-hidden{display:none;}
+.storage-warning{background:#FDF3E3;border:1px solid #EBC988;color:#7A5417;font-size:13px;line-height:1.6;padding:12px 16px;border-radius:10px;margin-bottom:18px;}
+.storage-warning.hidden{display:none;}
+</style>
+</head>
+<body>
+<div id="loadingScreen" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:'IBM Plex Sans',sans-serif;color:#66738C;">
+  <div style="width:34px;height:34px;border:3px solid #DCE4F0;border-top-color:#C6811C;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div id="loadingText">Connecting to shared database…</div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg);}}</style>
+<div class="wrap" id="mainWrap" style="display:none;">
+
+  <div class="topbar">
+    <div class="tb-left">
+      <span class="tb-title">FSTD Risk Management</span>
+      <span class="tb-badge" id="pageBadge">Data Entry</span>
+    </div>
+    <div class="tb-right">
+      <span class="save-indicator" id="saveIndicator"><span class="sdot"></span>Synced</span>
+      <button class="btn ghost small" id="exportBtn">Export JSON</button>
+      <button class="btn ghost small" id="importBtn">Import JSON</button>
+      <input type="file" id="importFile" class="file-input-hidden" accept="application/json">
+      <button class="btn primary small" id="importExcelBtn">Import Excel</button>
+      <input type="file" id="importExcelFile" class="file-input-hidden" accept=".xlsx,.xls">
+      <button class="btn ghost small danger" id="resetBtn">Reset to Original</button>
+    </div>
+  </div>
+
+  <div class="storage-warning hidden" id="storageWarning">
+    ⚠️ Could not connect to the shared database. Your changes right now will only be visible on this device, and won't sync with your team. Check your internet connection and reload the page.
+  </div>
+
+  <!-- ============ PAGE 1: DATA ENTRY ============ -->
+  <div id="page-entry">
+    <div class="header">
+      <div class="brand-eyebrow"><span class="dot"></span> FSTD Risk Control &middot; 2025&ndash;2026</div>
+      <h1>Data Entry &amp; Review</h1>
+      <div class="subtitle">Add new items or edit anything below directly in the table. Changes save automatically in this browser. When you're finished, click <b>Done</b> to view the updated dashboard.</div>
+    </div>
+
+    <div class="entry-toolbar">
+      <div class="et-left">
+        <button class="btn primary small" id="addRowBtn">+ Add Item</button>
+        <button class="btn ghost small" id="addMonthBtn">+ Add Month</button>
+        <input class="entry-search" id="entrySearch" placeholder="Search device, SR, details...">
+        <select class="entry-select" id="entryMonthFilter"><option value="">All months</option></select>
+        <select class="entry-select" id="entryRiskFilter">
+          <option value="">All risk levels</option>
+          <option value="High Risk">High Risk</option>
+          <option value="Mid Risk">Medium Risk</option>
+          <option value="Low Risk">Low Risk</option>
+        </select>
+      </div>
+      <div class="et-left">
+        <span class="count" style="font-size:12.5px;color:var(--muted);" id="entryCount"></span>
+      </div>
+    </div>
+
+    <div class="entry-panel">
+      <table class="entry-table">
+        <thead>
+          <tr>
+            <th class="col-no">No.</th>
+            <th class="col-month">Month</th>
+            <th class="col-fstd">FSTD / Device</th>
+            <th class="col-sr">SR</th>
+            <th class="col-details">Details</th>
+            <th class="col-cat">Category</th>
+            <th class="col-rep">Repetition</th>
+            <th class="col-risk">Risk Level</th>
+            <th class="col-status">Current Status</th>
+            <th class="col-action">Corrective Action</th>
+            <th class="col-closed">Closed</th>
+            <th class="col-del">Delete</th>
+          </tr>
+        </thead>
+        <tbody id="entryBody"></tbody>
+      </table>
+    </div>
+
+    <div class="entry-footer">
+      <div class="count" id="entryPageInfo"></div>
+      <div class="pager" id="entryPager"></div>
+    </div>
+
+    <div class="done-bar">
+      <div class="db-text">Everything here saves automatically. <b id="totalCountText"></b> ready to view.</div>
+      <button class="btn primary" id="doneBtn" style="font-size:14px;padding:11px 26px;">Done — View Dashboard →</button>
+    </div>
+  </div>
+
+  <!-- ============ PAGE 2: DASHBOARD ============ -->
+  <div id="page-dashboard" class="hidden">
+    <div class="header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;">
+      <div>
+        <div class="brand-eyebrow"><span class="dot"></span> FSTD Risk Control &middot; 2025&ndash;2026</div>
+        <h1>Flight Simulator Risk Management Dashboard</h1>
+        <div class="subtitle">Interactive view built from your current data. Click any month, category, or chart segment to filter the table.</div>
+      </div>
+      <button class="btn" id="backToEntryBtn">← Edit Data</button>
+    </div>
+
+    <div class="strip-section">
+      <div class="strip-label">Monthly Timeline — click to filter</div>
+      <div class="strips" id="stripsRow"></div>
+    </div>
+
+    <div class="kpis" id="kpiRow"></div>
+
+    <div class="grid">
+      <div class="panel filters">
+        <h3>Filters <span class="reset" id="resetFiltersBtn">Reset</span></h3>
+
+        <div class="filter-group">
+          <div class="fg-title">Search Device (FSTD)</div>
+          <input class="search-box" id="fstdSearch" placeholder="e.g. A320, B777...">
+        </div>
+
+        <div class="filter-group">
+          <div class="fg-title">Risk Level</div>
+          <div id="riskChips"></div>
+        </div>
+
+        <div class="filter-group">
+          <div class="fg-title">Responsible Category</div>
+          <div id="catChips"></div>
+        </div>
+
+        <div class="filter-group">
+          <div class="fg-title">Repetition</div>
+          <div id="repChips"></div>
+        </div>
+
+        <div class="filter-group">
+          <div class="fg-title">Status</div>
+          <div id="statusChips"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="charts-row">
+          <div class="panel">
+            <h3>Risk Level Distribution</h3>
+            <div class="donut-wrap">
+              <svg id="donutSvg" width="150" height="150" viewBox="0 0 150 150"></svg>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Items by Device (Top 8)</h3>
+            <div id="hbarChart"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Monthly Trend — Stacked Risk Levels</h3>
+          <div class="trend-chart" id="trendChart"></div>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="table-toolbar">
+            <h3 style="margin:0;">Detailed Item Log</h3>
+            <div class="count">Showing <b id="tblCount">0</b> of <b id="tblTotal">0</b> items</div>
+          </div>
+          <div style="overflow-x:auto;">
+          <table class="view-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Month</th><th>Device</th><th>SR</th><th>Details</th><th>Category</th><th>Risk</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tblBody"></tbody>
+          </table>
+          </div>
+          <div class="dash-pager" id="pager"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>FSTD RISK MANAGEMENT DASHBOARD — DATA-DRIVEN VIEW GENERATED FROM CURRENT DATASET</footer>
+  </div>
+
+</div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal-panel" id="modalPanel"></div>
+</div>
+
+<script>
+/* ============================================================
+   DATA LAYER — Supabase (shared cloud database + realtime sync)
+   ============================================================ */
+const INITIAL_DATA = [{"month": "Dec 2025", "no": 1, "fstd": "N/A", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0001"}, {"month": "Dec 2025", "no": 2, "fstd": "N/A", "sr": "235", "details": "EASA COMMENT 6.1.1 TEST 4.2.C.8.A1D: RUNNING THE TEST", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "8/8/2025, See BOEING letter (Response 2).  25-3961", "action": "*", "closed": false, "id": "r0002"}, {"month": "Dec 2025", "no": 3, "fstd": "N/A", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confarmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0003"}, {"month": "Dec 2025", "no": 4, "fstd": "N/A", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Quoattion Requested From Sim Comp For : BenQ LW855UST  EIKI EIP-WSS3100  07 Jan", "action": "Specifications Shared, But No Budget", "closed": false, "id": "r0004"}, {"month": "Dec 2025", "no": 5, "fstd": "N/A", "sr": "448", "details": "AHU display inop", "category": "AWP", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "Ticket SR-74312 - AHU panel touch screen recovery Automated Action (Acron) has updated this ticket with the following comment: Acron Aviation has added an Estimated Delivery Date of 31-Jan-26.", "closed": false, "id": "r0005"}, {"month": "Dec 2025", "no": 6, "fstd": "N/A", "sr": "450", "details": "BAUMULLER ORDER", "category": "AWP", "repetition": "Rarely", "risk": "High Risk", "status": "recieved", "action": "SR Closed As Fixed", "closed": true, "id": "r0006"}, {"month": "Dec 2025", "no": 7, "fstd": "N/A", "sr": "505", "details": "BAUMULLER ORDER", "category": "AWP", "repetition": "Rarely", "risk": "High Risk", "status": "recieved", "action": "", "closed": false, "id": "r0007"}, {"month": "Dec 2025", "no": 8, "fstd": "N/A", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "FSE", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0008"}, {"month": "Dec 2025", "no": 9, "fstd": "N/A", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "", "closed": false, "id": "r0009"}, {"month": "Dec 2025", "no": 10, "fstd": "N/A", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0010"}, {"month": "Dec 2025", "no": 11, "fstd": "N/A", "sr": "564", "details": "DS-IO-1101 PSU fault alarm is active SR-724285 PSU diagnostics showing fault but No spare available on site SU is showing fault with its diagnostics but still functional As we don't have a spare on site, please provide an advance unit (part number 61605394AA00)", "category": "MAINT", "repetition": "Permanent", "risk": "Mid Risk", "status": "04EA Available in Store, SR updated with part location.", "action": "", "closed": false, "id": "r0011"}, {"month": "Dec 2025", "no": 12, "fstd": "N/A", "sr": "711", "details": "A/C has a water leak.", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "waiting to manage time to fix with building main", "action": "fixed", "closed": true, "id": "r0012"}, {"month": "Dec 2025", "no": 13, "fstd": "N/A", "sr": "740", "details": "RELAY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Low Risk", "status": "recieved", "action": "Sourced From RS But No Budget", "closed": false, "id": "r0013"}, {"month": "Dec 2025", "no": 14, "fstd": "N/A", "sr": "929", "details": "QTG visual test  \"4.4.E Daylight Scene Highlight Brightness\"", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Related to SR 1061 .Need to replace projector ch#2", "action": "", "closed": false, "id": "r0014"}, {"month": "Dec 2025", "no": 15, "fstd": "N/A", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "", "closed": false, "id": "r0015"}, {"month": "Dec 2025", "no": 16, "fstd": "N/A", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "MGMT IN COMM WITH SAUDAI TECH TO SOURCE 01EA LCD", "action": "Under Management", "closed": false, "id": "r0016"}, {"month": "Dec 2025", "no": 17, "fstd": "N/A", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "IN PROG", "action": "", "closed": false, "id": "r0017"}, {"month": "Dec 2025", "no": 18, "fstd": "N/A", "sr": "1026", "details": "GACA Comment: Visual lighting is dim; light intensity needs to be increased.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Related to SR 1061 .Need to replace projector ch#2", "action": "", "closed": false, "id": "r0018"}, {"month": "Dec 2025", "no": 19, "fstd": "N/A", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Quotation Requested For 02EA Rexroth (Bosch Rexroth) Part Number (MNR): 0821300924 From Sim Comp. 07 Jan 2026", "action": "", "closed": false, "id": "r0019"}, {"month": "Dec 2025", "no": 20, "fstd": "N/A", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet related to SR# 1059", "action": "", "closed": false, "id": "r0020"}, {"month": "Dec 2025", "no": 21, "fstd": "N/A", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "", "closed": false, "id": "r0021"}, {"month": "Dec 2025", "no": 22, "fstd": "N/A", "sr": "1061", "details": "EASA COMMENT: Observations Highlight Brightness Slightly Out of Tolerance Right-hand visual channel.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need to replace projector ch#2", "action": "", "closed": false, "id": "r0022"}, {"month": "Dec 2025", "no": 23, "fstd": "N/A", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "", "closed": false, "id": "r0023"}, {"month": "Dec 2025", "no": 24, "fstd": "N/A", "sr": "1146", "details": "Projector 1 and 2 have no source", "category": "MAINT", "repetition": "No", "risk": "High Risk", "status": "Need back up disk for visual system", "action": "", "closed": false, "id": "r0024"}, {"month": "Dec 2025", "no": 25, "fstd": "N/A", "sr": "1165", "details": "Routine not done steps (1 & 2)", "category": "MANAGEMENT", "repetition": "Rarely", "risk": "Mid Risk", "status": "Steps not done due to no safety shoes", "action": "", "closed": false, "id": "r0025"}, {"month": "Dec 2025", "no": 26, "fstd": "N/A", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Power Supply Purchased And RCVD By Mr. Abdulbari in Dec", "action": "", "closed": false, "id": "r0026"}, {"month": "Dec 2025", "no": 27, "fstd": "N/A", "sr": "1325", "details": "Captain RMP POWER ISSUE", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "", "action": "", "closed": false, "id": "r0027"}, {"month": "Dec 2025", "no": 28, "fstd": "N/A", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need more investigation", "action": "", "closed": false, "id": "r0028"}, {"month": "Dec 2025", "no": 29, "fstd": "N/A", "sr": "1332", "details": "No C/L available", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Under investigation", "action": "fixed", "closed": true, "id": "r0029"}, {"month": "Dec 2025", "no": 30, "fstd": "N/A", "sr": "1399", "details": "Sound inop", "category": "MAINT", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent", "action": "It might need software action", "closed": false, "id": "r0030"}, {"month": "Dec 2025", "no": 31, "fstd": "N/A", "sr": "1413", "details": "MOTION INOP", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "need investegition", "action": "replaced moog matherboard", "closed": false, "id": "r0031"}, {"month": "Jan 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0032"}, {"month": "Jan 2026", "no": 2, "fstd": "B777-300 FFS", "sr": "235", "details": "EASA COMMENT 6.1.1 TEST 4.2.C.8.A1D: RUNNING THE TEST", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "8/8/2025, See BOEING letter (Response 2).  25-3961", "action": "FIXED", "closed": true, "id": "r0033"}, {"month": "Jan 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "AWP", "repetition": "Mostly", "risk": "Low Risk", "status": "02EA under process to be shipped to vendor for OOK repair, 01EA repaired and waiting for vendor to ship PO 7200000434", "action": "", "closed": false, "id": "r0034"}, {"month": "Jan 2026", "no": 4, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confarmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0035"}, {"month": "Jan 2026", "no": 5, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Waiting For PO 4500283931 to be amended and sent to vendor, pending with procurement.", "action": "", "closed": false, "id": "r0036"}, {"month": "Jan 2026", "no": 6, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "Ticket SR-74312 - AHU panel touch screen recovery Automated Action (Acron) has updated this ticket with the following comment: Dispatch via DHL 4933734164  1CTN 1KG DIMS:32X24X24 Estimated Delivery Date of 31-Jan-26.  part recieved", "closed": false, "id": "r0037"}, {"month": "Jan 2026", "no": 7, "fstd": "A330 TYPE A DOOR", "sr": "450", "details": "BAUMULLER ORDER", "category": "AWP", "repetition": "Rarely", "risk": "High Risk", "status": "recieved", "action": "FIXED", "closed": true, "id": "r0038"}, {"month": "Jan 2026", "no": 8, "fstd": "A320(CEET) MOCKUP", "sr": "505", "details": "BAUMULLER ORDER", "category": "AWP", "repetition": "Rarely", "risk": "High Risk", "status": "Waiting For PO 4500275046 to be Shipped", "action": "FIXED", "closed": true, "id": "r0039"}, {"month": "Jan 2026", "no": 9, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0040"}, {"month": "Jan 2026", "no": 10, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "recieved wrong part. email sent to vendor", "closed": false, "id": "r0041"}, {"month": "Jan 2026", "no": 11, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0042"}, {"month": "Jan 2026", "no": 12, "fstd": "A320 FFS No.5", "sr": "564", "details": "DS-IO-1101 PSU fault alarm is active SR-724285 PSU diagnostics showing fault but No spare available on site SU is showing fault with its diagnostics but still functional As we don't have a spare on site, please provide an advance unit (part number 61605394AA00)", "category": "MAINT", "repetition": "Permanent", "risk": "Mid Risk", "status": "04EA Available in Store, SR updated with part location.", "action": "FIXED", "closed": true, "id": "r0043"}, {"month": "Jan 2026", "no": 13, "fstd": "A320 FFS No.5", "sr": "711", "details": "A/C has a water leak.", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "waiting to manage time to fix with building main", "action": "FIXED", "closed": true, "id": "r0044"}, {"month": "Jan 2026", "no": 14, "fstd": "B787-9 FFS", "sr": "740", "details": "RELAY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Low Risk", "status": "recieved", "action": "FIXED", "closed": true, "id": "r0045"}, {"month": "Jan 2026", "no": 15, "fstd": "B747-400 FFS", "sr": "929", "details": "QTG visual test  \"4.4.E Daylight Scene Highlight Brightness\"", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Related to SR 1061 .Need to replace projector ch#2", "action": "FIXED", "closed": true, "id": "r0046"}, {"month": "Jan 2026", "no": 16, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "", "closed": false, "id": "r0047"}, {"month": "Jan 2026", "no": 17, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "PO 4500284655, Waiting For Pick Up, Pending With Procurement.", "action": "", "closed": false, "id": "r0048"}, {"month": "Jan 2026", "no": 18, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "IN PROG", "action": "", "closed": false, "id": "r0049"}, {"month": "Jan 2026", "no": 19, "fstd": "B747-400 FFS", "sr": "1026", "details": "GACA Comment: Visual lighting is dim; light intensity needs to be increased.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Related to SR 1061 .Need to replace projector ch#2", "action": "projector obsolete no spare", "closed": false, "id": "r0050"}, {"month": "Jan 2026", "no": 20, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Requested Wrong P/N 0821300924 is Recieevd. A new requestt sent to Sim Comp to source P/N 0821300927, a new e-mail sent 13 Mar 2026", "action": "", "closed": false, "id": "r0051"}, {"month": "Jan 2026", "no": 21, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet related to SR# 1059", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0052"}, {"month": "Jan 2026", "no": 22, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0053"}, {"month": "Jan 2026", "no": 23, "fstd": "B747-400 FFS", "sr": "1061", "details": "EASA COMMENT: Observations Highlight Brightness Slightly Out of Tolerance Right-hand visual channel.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need to replace projector ch#2", "action": "FIXED", "closed": true, "id": "r0054"}, {"month": "Jan 2026", "no": 24, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "The projector was replaced and a brightness test was performed, measuring 6.5 ft-L. Further adjustments are required, including edge blending, NLIM calibration, and color balancing", "closed": false, "id": "r0055"}, {"month": "Jan 2026", "no": 25, "fstd": "B747-400 FFS", "sr": "1146", "details": "Projector 1 and 2 have no source", "category": "MAINT", "repetition": "No", "risk": "High Risk", "status": "Need back up disk for visual system", "action": "", "closed": false, "id": "r0056"}, {"month": "Jan 2026", "no": 26, "fstd": "A320 FFS No.5", "sr": "1165", "details": "Routine not done steps (1 & 2)", "category": "MANAGEMENT", "repetition": "Rarely", "risk": "Mid Risk", "status": "Steps not done due to no safety shoes", "action": "FIXED", "closed": true, "id": "r0057"}, {"month": "Jan 2026", "no": 27, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "for mantenance action", "action": "", "closed": false, "id": "r0058"}, {"month": "Jan 2026", "no": 28, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "", "closed": false, "id": "r0059"}, {"month": "Jan 2026", "no": 29, "fstd": "A330/A340 FFS", "sr": "1325", "details": "Captain RMP POWER ISSUE", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "", "action": "", "closed": false, "id": "r0060"}, {"month": "Jan 2026", "no": 30, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need more investigation", "action": "", "closed": false, "id": "r0061"}, {"month": "Jan 2026", "no": 31, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy", "action": "", "closed": false, "id": "r0062"}, {"month": "Jan 2026", "no": 32, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0063"}, {"month": "Jan 2026", "no": 33, "fstd": "A320 FFS No.2", "sr": "1413", "details": "MOTION INOP", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "need investegition", "action": "FIXED", "closed": true, "id": "r0064"}, {"month": "Jan 2026", "no": 34, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "In Progress To Source, still unable to source 13 Mar 2026", "action": "", "closed": false, "id": "r0065"}, {"month": "Jan 2026", "no": 35, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "*", "closed": false, "id": "r0066"}, {"month": "Jan 2026", "no": 36, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "PO 4500286276, waiting for TFC to ship the order.", "action": "", "closed": false, "id": "r0067"}, {"month": "Jan 2026", "no": 37, "fstd": "A330/A340 FFS", "sr": "1768", "details": "MIC for Sound QTG is inop.", "category": "AWP", "repetition": "Rarely", "risk": "High Risk", "status": "01EA For Site Test, 02EA New Purchased PO 4500285805, F/U e-mail sent to CAE 13 Mar 2026", "action": "FIXED", "closed": true, "id": "r0068"}, {"month": "Feb 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0069"}, {"month": "Feb 2026", "no": 2, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "AWP", "repetition": "Mostly", "risk": "Low Risk", "status": "02EA Sent For OOK Repair Jan 2026, 01EA Waiting To B Shipped From CAE S/N 25L00CR", "action": "", "closed": false, "id": "r0070"}, {"month": "Feb 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confarmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0071"}, {"month": "Feb 2026", "no": 4, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Waiting For AWB", "action": "", "closed": false, "id": "r0072"}, {"month": "Feb 2026", "no": 5, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "Ticket SR-74312 - AHU panel touch screen recovery Automated Action (Acron) has updated this ticket with the following comment: Dispatch via DHL 4933734164  1CTN 1KG DIMS:32X24X24 Estimated Delivery Date of 31-Jan-26.  part recieved ( with Wahed)", "closed": false, "id": "r0073"}, {"month": "Feb 2026", "no": 6, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0074"}, {"month": "Feb 2026", "no": 7, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "recieved wrong part. email sent to vendor", "closed": false, "id": "r0075"}, {"month": "Feb 2026", "no": 8, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0076"}, {"month": "Feb 2026", "no": 9, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "work in progress by maintrnance", "closed": false, "id": "r0077"}, {"month": "Feb 2026", "no": 10, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "PO 4500284655, Waiting For Delivery", "action": "", "closed": false, "id": "r0078"}, {"month": "Feb 2026", "no": 11, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "IN PROG", "action": "", "closed": false, "id": "r0079"}, {"month": "Feb 2026", "no": 12, "fstd": "B747-400 FFS", "sr": "1026", "details": "GACA Comment: Visual lighting is dim; light intensity needs to be increased.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Related to SR 1061 .Need to replace projector ch#2", "action": "FIxed", "closed": true, "id": "r0080"}, {"month": "Feb 2026", "no": 13, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Requested Wrong P/N 0821300924 is Recieevd. A new requestt sent to Sim Comp to source P/N 0821300927", "action": "", "closed": false, "id": "r0081"}, {"month": "Feb 2026", "no": 14, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "related to SR# 1059", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0082"}, {"month": "Feb 2026", "no": 15, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0083"}, {"month": "Feb 2026", "no": 16, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "The projector was replaced and a brightness test was performed, measuring 6.5 ft-L. Further adjustments are required, including edge blending, NLIM calibration, and color balancing", "closed": false, "id": "r0084"}, {"month": "Feb 2026", "no": 17, "fstd": "B747-400 FFS", "sr": "1146", "details": "Projector 1 and 2 have no source", "category": "MAINT", "repetition": "No", "risk": "High Risk", "status": "Need back up disk for visual system", "action": "FIxed", "closed": true, "id": "r0085"}, {"month": "Feb 2026", "no": 18, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "for mantenance action", "action": "", "closed": false, "id": "r0086"}, {"month": "Feb 2026", "no": 19, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "", "closed": false, "id": "r0087"}, {"month": "Feb 2026", "no": 20, "fstd": "A330/A340 FFS", "sr": "1325", "details": "Captain RMP POWER ISSUE", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "", "action": "FIxed", "closed": true, "id": "r0088"}, {"month": "Feb 2026", "no": 21, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need more investigation", "action": "", "closed": false, "id": "r0089"}, {"month": "Feb 2026", "no": 22, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy", "action": "", "closed": false, "id": "r0090"}, {"month": "Feb 2026", "no": 23, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0091"}, {"month": "Feb 2026", "no": 24, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "In Progress To Source", "action": "", "closed": false, "id": "r0092"}, {"month": "Feb 2026", "no": 25, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "*", "closed": false, "id": "r0093"}, {"month": "Feb 2026", "no": 26, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Requested images sent to vendor, waiting for vendor response with quotations.", "action": "", "closed": false, "id": "r0094"}, {"month": "Mar 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0095"}, {"month": "Mar 2026", "no": 2, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "AWP", "repetition": "Mostly", "risk": "Low Risk", "status": "02EA Sent For OOK Repair Jan 2026, 01EA Waiting To B Shipped From CAE S/N 25L00CR (Pending With Proc & Finance To Solve DHL Account. Ready To SHip)", "action": "", "closed": false, "id": "r0096"}, {"month": "Mar 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confarmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0097"}, {"month": "Mar 2026", "no": 4, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Waiting For AWB, Pending With Proc & Finance For Credit Hold", "action": "", "closed": false, "id": "r0098"}, {"month": "Mar 2026", "no": 5, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "Ticket SR-74312 - AHU panel touch screen recovery Automated Action (Acron) has updated this ticket with the following comment: Dispatch via DHL 4933734164  1CTN 1KG DIMS:32X24X24 Estimated Delivery Date of 31-Jan-26.  part recieved ( with Wahed)", "closed": false, "id": "r0099"}, {"month": "Mar 2026", "no": 6, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0100"}, {"month": "Mar 2026", "no": 7, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "recieved wrong part. email sent to vendor", "closed": false, "id": "r0101"}, {"month": "Mar 2026", "no": 8, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0102"}, {"month": "Mar 2026", "no": 9, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "work in progress by maintrnance", "closed": false, "id": "r0103"}, {"month": "Mar 2026", "no": 10, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "PO 4500284655, Waiting For Delivery Follow Up Sent To Saudia Technic & The SV. 31 Mar 2026", "action": "", "closed": false, "id": "r0104"}, {"month": "Mar 2026", "no": 11, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "IN PROG", "action": "", "closed": false, "id": "r0105"}, {"month": "Mar 2026", "no": 12, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "E-mail sent to Sim Comp Requesting a Quotation For P/N A321 EMERGENCY DOOR Air FIlter. 01 Apr 2026", "action": "", "closed": false, "id": "r0106"}, {"month": "Mar 2026", "no": 13, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "related to SR# 1059", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0107"}, {"month": "Mar 2026", "no": 14, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "checked photo sensor found need to be adjusted manually to be able to run the test. back to specialist", "closed": false, "id": "r0108"}, {"month": "Mar 2026", "no": 15, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "The projector was replaced and a brightness test was performed, measuring 6.5 ft-L. Further adjustments are required, including edge blending, NLIM calibration, and color balancing", "closed": false, "id": "r0109"}, {"month": "Mar 2026", "no": 16, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "for mantenance action", "action": "", "closed": false, "id": "r0110"}, {"month": "Mar 2026", "no": 17, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "", "closed": false, "id": "r0111"}, {"month": "Mar 2026", "no": 18, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "Need more investigation", "action": "", "closed": false, "id": "r0112"}, {"month": "Mar 2026", "no": 19, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy", "action": "", "closed": false, "id": "r0113"}, {"month": "Mar 2026", "no": 20, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0114"}, {"month": "Mar 2026", "no": 21, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "In Progress To Source", "action": "", "closed": false, "id": "r0115"}, {"month": "Mar 2026", "no": 22, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "*", "closed": false, "id": "r0116"}, {"month": "Mar 2026", "no": 23, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "PO 4500286276 Pedning With Finance To Advise POP. A Reminder Sent 01 Apr 2026", "action": "", "closed": false, "id": "r0117"}, {"month": "Apr 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0118"}, {"month": "Apr 2026", "no": 2, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "AWP", "repetition": "Mostly", "risk": "Mid Risk", "status": "Waiting For CAE Advise Shipping AWB For PO 7200000434.", "action": "", "closed": false, "id": "r0119"}, {"month": "Apr 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confarmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0120"}, {"month": "Apr 2026", "no": 4, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Low Risk", "status": "part recieved", "action": "", "closed": false, "id": "r0121"}, {"month": "Apr 2026", "no": 5, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "Ticket SR-74312 - AHU panel touch screen recovery Automated Action (Acron) has updated this ticket with the following comment: Dispatch via DHL 4933734164  1CTN 1KG DIMS:32X24X24 Estimated Delivery Date of 31-Jan-26.  part recieved ( with Wahed)", "closed": false, "id": "r0122"}, {"month": "Apr 2026", "no": 6, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0123"}, {"month": "Apr 2026", "no": 7, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "recieved wrong part. email sent to vendor", "closed": false, "id": "r0124"}, {"month": "Apr 2026", "no": 8, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0125"}, {"month": "Apr 2026", "no": 9, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "fixed", "closed": true, "id": "r0126"}, {"month": "Apr 2026", "no": 10, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "part recieved and installed", "action": "", "closed": false, "id": "r0127"}, {"month": "Apr 2026", "no": 11, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "AWP", "repetition": "Permanent", "risk": "Mid Risk", "status": "need to follow up with saudi Tacnic", "action": "", "closed": false, "id": "r0128"}, {"month": "Apr 2026", "no": 12, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "E-mail sent to Sim Comp Requesting a Quotation For P/N A321 EMERGENCY DOOR Air FIlter. 01 Apr 2026", "action": "", "closed": false, "id": "r0129"}, {"month": "Apr 2026", "no": 13, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "related to SR# 1059", "action": "fixed", "closed": true, "id": "r0130"}, {"month": "Apr 2026", "no": 14, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0131"}, {"month": "Apr 2026", "no": 15, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0132"}, {"month": "Apr 2026", "no": 16, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "PO 4500286318 IFB P/N ZZCA24016-010 waiting for shipment", "action": "", "closed": false, "id": "r0133"}, {"month": "Apr 2026", "no": 17, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "", "closed": false, "id": "r0134"}, {"month": "Apr 2026", "no": 18, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "Will run all Motion QTG having ACCELEROMETER Z", "action": "", "closed": false, "id": "r0135"}, {"month": "Apr 2026", "no": 19, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy the link, is working fine: https://a.aliexpress.com/_c4MyEKef", "action": "", "closed": false, "id": "r0136"}, {"month": "Apr 2026", "no": 20, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0137"}, {"month": "Apr 2026", "no": 21, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "In Progress To Source", "action": "", "closed": false, "id": "r0138"}, {"month": "Apr 2026", "no": 22, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "upgrad quotation is updated to SR", "closed": false, "id": "r0139"}, {"month": "Apr 2026", "no": 23, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "PO 4500286276 Pedning With Finance To Advise POP. A Reminder Sent 01 Apr 2026", "action": "", "closed": false, "id": "r0140"}, {"month": "Apr 2026", "no": 24, "fstd": "A320 No.3 FFS", "sr": "J5V071124P2\nSR-248", "details": "EASA COMMENT:  VISUAL ALIGNMENTS: VIDP RUNWAYS 29L AND 29R ARE NOT SELECTABLE FROM THE IOS, ACCORDING TO THE IOS ONLY RUNWAY 29 EXISTS", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "* Abdulwahed AlHendi - 22.12.2025 Status that the model has been provided. to be installed. * Fadol Jamjoom - 19.04.2026 RWY 29R does not exist on IOS. Back to SPCLST.", "action": "", "closed": false, "id": "r0141"}, {"month": "Apr 2026", "no": 25, "fstd": "A320 No.3 FFS", "sr": "1244", "details": "Tes t E4b.04.10 (Highlight Brightness) was found to be out of tolerance in all channels during the on-site rerun.  [cd/m2]       Left      Center    Right Capt              19.3       19.1           - F/O                 -            17.2          16.4  The certificate should be suspended if not fixed within 30 days.", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "after increasing to max it measures as follows: L 21.7 - R 14.84 - C 18.0 *Update: Faris Alrashidi - 31.03.2026 Kindly, need to replace the projectors to pass the brightness test. This issue since the last EASA that was on last NOV of 2025. * Majid Alghamdi -  09.04.2026 Available One Projector In Shop Under Site Test PO 7200000394, SN : 071B007 P/N: 261233-100 S/N 3904. 03 Projectors Under AWB 740957028444 By Fedex Under Custom Clearance.", "action": "", "closed": false, "id": "r0142"}, {"month": "Apr 2026", "no": 26, "fstd": "A320 No.3 FFS", "sr": "1696", "details": "RCVD Warranty Claim PO 7100000174 For Site Test P/N: 61609717AA00 DESCP: LIGHT CONTROL UNIT S/N: 18370005", "category": "MAINT", "repetition": "Permanent", "risk": "Mid Risk", "status": "for site test * Update: Ahmed Mulla - 25.04.2026 site tested in A320#3 but gave us errors in same location. all lights in cockpit are working fine but monitor system in oops give error. we put back the original one again.", "action": "", "closed": false, "id": "r0143"}, {"month": "Apr 2026", "no": 27, "fstd": "B747-400 FFS", "sr": "1785", "details": "Visual NEED SOFTWARE ADJUSTMENT", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "Did Adjustment for CH's 0&2", "action": "Need to order new lamp for projector", "closed": false, "id": "r0144"}, {"month": "Apr 2026", "no": 28, "fstd": "B747-400 FFS", "sr": "1892", "details": "Kindly request the addition Gate position of Royal‑1 (N21°40.4' E039°08.1') at  OEJN (Jeddah)", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "The gate for Royal-1 has been done in dev. Need scene and scan", "action": "Need SPCLST action for SCAN & SCIN", "closed": false, "id": "r0145"}, {"month": "May 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "*", "closed": false, "id": "r0146"}, {"month": "May 2026", "no": 2, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "AWP", "repetition": "Mostly", "risk": "Mid Risk", "status": "Waiting For CAE Advise Shipping AWB For PO 7200000434.", "action": "reminder sent", "closed": false, "id": "r0147"}, {"month": "May 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confirmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0148"}, {"month": "May 2026", "no": 4, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Low Risk", "status": "part recieved", "action": "fixed", "closed": true, "id": "r0149"}, {"month": "May 2026", "no": 5, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "fixed", "closed": true, "id": "r0150"}, {"month": "May 2026", "no": 6, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Confaremd ACARs Inoperative. for Managment to check with upgrade solution", "closed": false, "id": "r0151"}, {"month": "May 2026", "no": 7, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "Prepared to be shipped back", "closed": false, "id": "r0152"}, {"month": "May 2026", "no": 8, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0153"}, {"month": "May 2026", "no": 9, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "fixed", "closed": true, "id": "r0154"}, {"month": "May 2026", "no": 10, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "part recieved and installed", "action": "fixed", "closed": true, "id": "r0155"}, {"month": "May 2026", "no": 11, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "AWP", "repetition": "Permanent", "risk": "Mid Risk", "status": "need to follow up with saudi Tacnic", "action": "email sent again", "closed": false, "id": "r0156"}, {"month": "May 2026", "no": 12, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "E-mail sent to Sim Comp Requesting a Quotation For P/N A321 EMERGENCY DOOR Air FIlter. 01 Apr 2026", "action": "", "closed": false, "id": "r0157"}, {"month": "May 2026", "no": 13, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "related to SR# 1059", "action": "fixed", "closed": true, "id": "r0158"}, {"month": "May 2026", "no": 14, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0159"}, {"month": "May 2026", "no": 15, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0160"}, {"month": "May 2026", "no": 16, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "PO 4500286318 IFB P/N ZZCA24016-010 waiting for shipment", "action": "part recieved at store", "closed": false, "id": "r0161"}, {"month": "May 2026", "no": 17, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "As per mr.Badroos there is going to be an upgrade coming soon, this order should be on hold for the time being.", "closed": false, "id": "r0162"}, {"month": "May 2026", "no": 18, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "Will run all Motion QTG having ACCELEROMETER Z", "action": "", "closed": false, "id": "r0163"}, {"month": "May 2026", "no": 19, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy the link, is working fine: https://a.aliexpress.com/_c4MyEKef", "action": "we request It to register Pressoil", "closed": false, "id": "r0164"}, {"month": "May 2026", "no": 20, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0165"}, {"month": "May 2026", "no": 21, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "In Progress To Source", "action": "", "closed": false, "id": "r0166"}, {"month": "May 2026", "no": 22, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "upgrad quotation is updated to SR", "closed": false, "id": "r0167"}, {"month": "May 2026", "no": 23, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "PO 4500286276 Pedning With Finance To Advise POP. A Reminder Sent 01 Apr 2026", "action": "sent the POP to TFC. waiting for part Pickup", "closed": false, "id": "r0168"}, {"month": "May 2026", "no": 24, "fstd": "A320 No.3 FFS", "sr": "J5V071124P2\nSR-248", "details": "EASA COMMENT:  VISUAL ALIGNMENTS: VIDP RUNWAYS 29L AND 29R ARE NOT SELECTABLE FROM THE IOS, ACCORDING TO THE IOS ONLY RUNWAY 29 EXISTS", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "* Abdulwahed AlHendi - 22.12.2025 Status that the model has been provided. to be installed. * Fadol Jamjoom - 19.04.2026 RWY 29R does not exist on IOS. Back to SPCLST.", "action": "", "closed": false, "id": "r0169"}, {"month": "May 2026", "no": 25, "fstd": "A320 No.3 FFS", "sr": "1244", "details": "Tes t E4b.04.10 (Highlight Brightness) was found to be out of tolerance in all channels during the on-site rerun.  [cd/m2]       Left      Center    Right Capt              19.3       19.1           - F/O                 -            17.2          16.4  The certificate should be suspended if not fixed within 30 days.", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "after increasing to max it measures as follows: L 21.7 - R 14.84 - C 18.0 *Update: Faris Alrashidi - 31.03.2026 Kindly, need to replace the projectors to pass the brightness test. This issue since the last EASA that was on last NOV of 2025. * Majid Alghamdi -  09.04.2026 Available One Projector In Shop Under Site Test PO 7200000394, SN : 071B007 P/N: 261233-100 S/N 3904. 20/07/2026 Recieved projectors.  03 Projectors Under AWB 740957028444 By Fedex Under Custom Clearance.", "action": "Received", "closed": false, "id": "r0170"}, {"month": "May 2026", "no": 26, "fstd": "A320 No.3 FFS", "sr": "1696", "details": "RCVD Warranty Claim PO 7100000174 For Site Test P/N: 61609717AA00 DESCP: LIGHT CONTROL UNIT S/N: 18370005", "category": "MAINT", "repetition": "Permanent", "risk": "Mid Risk", "status": "for site test * Update: Ahmed Mulla - 25.04.2026 site tested in A320#3 but gave us errors in same location. all lights in cockpit are working fine but monitor system in oops give error. we put back the original one again.", "action": "F\\U with a new Service request ACRON SR-80099 due to the deletion of ACRON SR-74295", "closed": false, "id": "r0171"}, {"month": "May 2026", "no": 27, "fstd": "B747-400 FFS", "sr": "1785", "details": "Visual NEED SOFTWARE ADJUSTMENT", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "Did Adjustment for CH's 0&2", "action": "waiting for delivery", "closed": false, "id": "r0172"}, {"month": "May 2026", "no": 28, "fstd": "B747-400 FFS", "sr": "1892", "details": "Kindly request the addition Gate position of Royal‑1 (N21°40.4' E039°08.1') at  OEJN (Jeddah)", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "The gate for Royal-1 has been done in dev. Need scene and scan", "action": "Need SPCLST action for SCAN & SCIN", "closed": false, "id": "r0173"}, {"month": "May 2026", "no": 29, "fstd": "A320 No.1FFS", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "for maintenance action", "action": "", "closed": false, "id": "r0174"}, {"month": "Jun 2026", "no": 1, "fstd": "B777-300 FFS", "sr": "234", "details": "EASA COMMENT 6.2.5 MALFUNCTION MAIN DC BUS SHORT (R):", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "Received Interface Package on 18 NOV 2025 from CAE. Due to heavy training no time to install it and test", "action": "", "closed": false, "id": "r0175"}, {"month": "Jun 2026", "no": 2, "fstd": "A330/A340 FFS", "sr": "294", "details": "EASA COMMENT: THE FOLLOWING ITEMS IN THE COCKPIT ARE DAMAGED, ABSENT OR DOES NOT REPLICATE THE FEEL OF THE REAL AIRCRAFT: D)  RMP NUMBERS BRIGHTNESS ARE VERY POOR.", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "Waiting For CAE Advise Shipping AWB For PO 7200000434.", "action": "recieved and fixed", "closed": true, "id": "r0176"}, {"month": "Jun 2026", "no": 3, "fstd": "A330/A340 FFS", "sr": "303", "details": "GACA COMMENT: LIGHT WINDERSHEAR DOES NOT TRIGGER WINDSHEAR WARNING IN TAKE OFF", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "maintenace confirmd the issue", "action": "STILL need further invetigation", "closed": false, "id": "r0177"}, {"month": "Jun 2026", "no": 4, "fstd": "787 DOOR TRAINER", "sr": "365", "details": "Order a projector for the 787 D.T.", "category": "AWP", "repetition": "Rarely", "risk": "Low Risk", "status": "part recieved", "action": "fixed", "closed": true, "id": "r0178"}, {"month": "Jun 2026", "no": 5, "fstd": "A320 FFS No.5", "sr": "448", "details": "AHU display inop", "category": "SPCLST", "repetition": "Mostly", "risk": "Mid Risk", "status": "PR 5800240822 Created For Sim Comp 07 Jan", "action": "fixed", "closed": true, "id": "r0179"}, {"month": "Jun 2026", "no": 6, "fstd": "B787-9 FFS", "sr": "517", "details": "F/O HUD LUCK IS BROKEN PLEASE CHECK", "category": "AWP", "repetition": "Permanent", "risk": "Mid Risk", "status": "Awaiting Vendor (Rockwell Collins) To Ship", "action": "Shipped Back To Collins AWB 3537982825.", "closed": false, "id": "r0180"}, {"month": "Jun 2026", "no": 7, "fstd": "A320 FFS No.5", "sr": "991", "details": "make sure to do visual scene alignment for (BKPR) Pristina International Airport ,Kosovo IATA Code: PRN ICAO Code: BKPR", "category": "SPCLST", "repetition": "Rarely", "risk": "Mid Risk", "status": "pushback is always grayed out. Also AP keeps disconnect during auto land with aural warning “terrain ahead” SO TXR TO SPCLST", "action": "fixed", "closed": true, "id": "r0181"}, {"month": "Jun 2026", "no": 8, "fstd": "B747-400 FFS", "sr": "1001", "details": "F/O ND INOP LB#13 / SEQ#8", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "part recieved and installed", "action": "fixed", "closed": true, "id": "r0182"}, {"month": "Jun 2026", "no": 9, "fstd": "B787-9 FFS", "sr": "1006", "details": "Speed Brake lever movement feels abnormal", "category": "AWP", "repetition": "Permanent", "risk": "Mid Risk", "status": "need to follow up with saudi Tacnic", "action": "4 email sent no response and the part cost is 199000 us dollar", "closed": false, "id": "r0183"}, {"month": "Jun 2026", "no": 10, "fstd": "A321 EMERGENCY DOOR", "sr": "1037", "details": "Air filter leaking air", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "E-mail sent to Sim Comp Requesting a Quotation For P/N A321 EMERGENCY DOOR Air FIlter. 01 Apr 2026", "action": "Quotation Requested From TFC.", "closed": false, "id": "r0184"}, {"month": "Jun 2026", "no": 11, "fstd": "B747-400 FFS", "sr": "1058", "details": "EASA COMMENT: Observations Transport Delay (Roll) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "related to SR# 1059", "action": "fixed", "closed": true, "id": "r0185"}, {"month": "Jun 2026", "no": 12, "fstd": "B747-400 FFS", "sr": "1059", "details": "EASA COMMENT: Observations Transport Delay (Yaw) No visual system response time recorded.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0186"}, {"month": "Jun 2026", "no": 13, "fstd": "B747-400 FFS", "sr": "1062", "details": "EASA COMMENT: Observations Light Point Size Test Failure Blurry lines; no distinct light points.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "No action yet", "action": "fixed", "closed": true, "id": "r0187"}, {"month": "Jun 2026", "no": 14, "fstd": "A320 FFS No.1", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Mostly", "risk": "High Risk", "status": "PO 4500286318 IFB P/N ZZCA24016-010 waiting for shipment", "action": "part recieved at store", "closed": false, "id": "r0188"}, {"month": "Jun 2026", "no": 15, "fstd": "A320 No.1FFS", "sr": "1205", "details": "Motion can not be engaged", "category": "MAINT", "repetition": "Frequent", "risk": "High Risk", "status": "for maintenance action", "action": "Fixed", "closed": true, "id": "r0189"}, {"month": "Jun 2026", "no": 16, "fstd": "Electrical fire not working", "sr": "1215", "details": "Electrical fire not working", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "unit has been sent to Seftec", "action": "", "closed": false, "id": "r0190"}, {"month": "Jun 2026", "no": 17, "fstd": "A320 No.3 FFS", "sr": "1244", "details": "Tes t E4b.04.10 (Highlight Brightness) was found to be out of tolerance in all channels during the on-site rerun.  [cd/m2]       Left      Center    Right Capt              19.3       19.1           - F/O                 -            17.2          16.4  The certificate should be suspended if not fixed within 30 days.", "category": "MAINT", "repetition": "Permanent", "risk": "High Risk", "status": "after increasing to max it measures as follows: L 21.7 - R 14.84 - C 18.0 *Update: Faris Alrashidi - 31.03.2026 Kindly, need to replace the projectors to pass the brightness test. This issue since the last EASA that was on last NOV of 2025. * Majid Alghamdi -  09.04.2026 Available One Projector In Shop Under Site Test PO 7200000394, SN : 071B007 P/N: 261233-100 S/N 3904. 03 Projectors Under AWB 740957028444 By Fedex Under Custom Clearance.", "action": "projector recieved", "closed": false, "id": "r0191"}, {"month": "Jun 2026", "no": 18, "fstd": "A321 EMERGENCY DOOR", "sr": "1272", "details": "POWER SUPPLY ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "Purchased Power Suply Was Defected, Mr. Abdulbari returned to vendor. a link sent to MGMT ro source another Power Supply", "action": "As per mr.Badroos there is going to be an upgrade coming soon, this order should be on hold for the time being.", "closed": false, "id": "r0192"}, {"month": "Jun 2026", "no": 19, "fstd": "B777-200 FFS", "sr": "1331", "details": "Motion Tests (3c.02.01 and 3e1f) are failing with ACCELEROMETER Z, There is no recorded result.", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "Will run all Motion QTG having ACCELEROMETER Z", "action": "CDF is Fixed by Maintenance  Back to specialists", "closed": true, "id": "r0193"}, {"month": "Jun 2026", "no": 20, "fstd": "B747-400 FFS", "sr": "1332", "details": "No C/L available", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Need Managment to buy the link, is working fine: https://a.aliexpress.com/_c4MyEKef", "action": "we request It to register Pressoil to buy spare - reminder sent", "closed": false, "id": "r0194"}, {"month": "Jun 2026", "no": 21, "fstd": "B747-400 FFS", "sr": "1399", "details": "Sound inop", "category": "SPCLST", "repetition": "Frequent", "risk": "Mid Risk", "status": "Intermittent need to apply SB 104 after reload", "action": "It might need software action", "closed": false, "id": "r0195"}, {"month": "Jun 2026", "no": 22, "fstd": "B747-400 FFS", "sr": "1486", "details": "step 1.1 in quarterly routine not done due to leakage in Pressure gauge", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "bought from Amazon", "action": "still under observation", "closed": false, "id": "r0196"}, {"month": "Jun 2026", "no": 23, "fstd": "UNDER SEAT INOP.", "sr": "1553", "details": "UNDER SEAT INOP.", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "unit has been sent to Seftec", "action": "", "closed": false, "id": "r0197"}, {"month": "Jun 2026", "no": 24, "fstd": "A330/A340 FFS", "sr": "1626", "details": "End of Service (EOS) for Components Inside Moog 1st Generation ElectroMechanical Motion (EMM) Cabinet", "category": "MANAGEMENT", "repetition": "Permanent", "risk": "High Risk", "status": "Moog cannot guarantee the ability to repair components inside the 1st generation EMM cabinets after September 30, 2027.  Recommended Action: Start planning to order recommended spare parts for A3201 FFS, A320-2 FFS & A330 FFS. Also, CAE advises contacting your sales representative or emailing Update.Services@cae.com to start planning an EMM cabinet update as soon as possible ,BY M.AL-GHAMDI", "action": "upgrade project quotation is updated to SR", "closed": false, "id": "r0198"}, {"month": "Jun 2026", "no": 25, "fstd": "A320 No.3 FFS", "sr": "1696", "details": "RCVD Warranty Claim PO 7100000174 For Site Test P/N: 61609717AA00 DESCP: LIGHT CONTROL UNIT S/N: 18370005", "category": "MAINT", "repetition": "Permanent", "risk": "Mid Risk", "status": "for site test * Update: Ahmed Mulla - 25.04.2026 site tested in A320#3 but gave us errors in same location. all lights in cockpit are working fine but monitor system in oops give error. we put back the original one again.", "action": "Part sent back to Acron", "closed": false, "id": "r0199"}, {"month": "Jun 2026", "no": 26, "fstd": "A320(CEET) MOCKUP", "sr": "1699", "details": "Spare Modules Order for Baumüller Units", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "PO 4500286276 Pedning With Finance To Advise POP. A Reminder Sent 01 Apr 2026", "action": "sent the POP to TFC. waiting for part Pickup AWB Requested From TFC For Tracking.", "closed": false, "id": "r0200"}, {"month": "Jun 2026", "no": 27, "fstd": "B747-400 FFS", "sr": "1785", "details": "Visual NEED SOFTWARE ADJUSTMENT", "category": "AWP", "repetition": "Permanent", "risk": "High Risk", "status": "Did Adjustment for CH's 0&2", "action": "waiting for delivery on 18 sep", "closed": false, "id": "r0201"}, {"month": "Jun 2026", "no": 28, "fstd": "B747-400 FFS", "sr": "1892", "details": "Kindly request the addition Gate position of Royal‑1 (N21°40.4' E039°08.1') at  OEJN (Jeddah)", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "The gate for Royal-1 has been done in dev. Need scene and scan", "action": "Need SPCLST action for SCAN & SCIN", "closed": false, "id": "r0202"}, {"month": "Jun 2026", "no": 29, "fstd": "NEED TO ORDER SMOKE FLUDE FOR FIRE MOCKUP SMOKE MACHINE", "sr": "2137", "details": "NEED TO ORDER SMOKE FLUDE FOR FIRE MOCKUP SMOKE MACHINE", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "AWP", "action": "quotation requested from sales@smokemachines.net", "closed": false, "id": "r0203"}, {"month": "Jun 2026", "no": 30, "fstd": "MODE SELECTOR LEVER ACTUATOR PISTON ORDER", "sr": "2196", "details": "MODE SELECTOR LEVER ACTUATOR PISTON ORDER", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "AWP", "action": "Purchase PR 5800246968 is created to source 12EA from Sim Comp.", "closed": false, "id": "r0204"}, {"month": "Jun 2026", "no": 31, "fstd": "PROJECTOR SHOWING GREEN", "sr": "2254", "details": "PROJECTOR SHOWING GREEN", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "AWP", "action": "Follow Up Sent To Procurement.", "closed": false, "id": "r0205"}, {"month": "Jun 2026", "no": 32, "fstd": "FAP SYSTEM IS NOT WORKING", "sr": "2259", "details": "FAP SYSTEM IS NOT WORKING", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "AWP", "action": "Quotation Requested From TFC To Source 02EA Fap Touch-Screen Part Number TS17.", "closed": false, "id": "r0206"}, {"month": "Jun 2026", "no": 33, "fstd": "A320 No.4 FFS", "sr": "2341", "details": "STBY INSTRUMENT INOP PLZ CK LB:01 / SEQ:83", "category": "MAINT", "repetition": "Frequent", "risk": "High Risk", "status": "Troubleshooting traced the issue to the 28 VDC power card at location DS‑IO‑1106, where loose connections, intermittent behavior, and overheating signs were found; resets and cleaning provided only temporary recovery. Recommendation: To perform a deep investigation and confirm root cause (including possible card replacement), the SIM must be booked for dedicated troubleshooting sessions. *Update: Hazza Alhazmi - 06.06.2026  confirmed the lower connector with 5 pins at location DS-IO-1106 need to be replaced.", "action": "we are working in buying the part asap", "closed": false, "id": "r0207"}, {"month": "Jun 2026", "no": 34, "fstd": "A320 No.5 FFS", "sr": "2385", "details": "CAPT PFD INOP", "category": "MAINT", "repetition": "No", "risk": "Mid Risk", "status": "Hashim Bafarat -  10.05.2026 EDU Ticket SR-80074 has been created for Acron as a Warranty Unit", "action": "", "closed": false, "id": "r0208"}, {"month": "Jun 2026", "no": 35, "fstd": "OXYGEN STOAGE PIN HOLDER INOP", "sr": "2437", "details": "OXYGEN STOAGE PIN HOLDER INOP", "category": "AWP", "repetition": "Rarely", "risk": "Mid Risk", "status": "AWP", "action": "PO 4500294443 Sent To Sim Comp, Waiting For AWB Tracking Number From Vendor.", "closed": false, "id": "r0209"}, {"month": "Jun 2026", "no": 36, "fstd": "B747-400 FFS", "sr": "508", "details": "ACARS MSG STUCK ON LOWER EICAS. \"DATALINK SYS\" MESSAGE STUCK (SR 508)", "category": "SPCLST", "repetition": "Permanent", "risk": "Mid Risk", "status": "opend with mangmnt.", "action": "Fixed", "closed": true, "id": "r0210"}, {"month": "Jun 2026", "no": 37, "fstd": "B787-9 FFS", "sr": "519", "details": "VIDEO RECORDING", "category": "MAINT", "repetition": "Mostly", "risk": "Mid Risk", "status": "open with maint/specalist", "action": "MIC replaced but still exist. need more investigation", "closed": false, "id": "r0211"}, {"month": "Jun 2026", "no": 38, "fstd": "A320 No.3 FFS", "sr": "J5V071124P2\nSR-248", "details": "EASA COMMENT:  VISUAL ALIGNMENTS: VIDP RUNWAYS 29L AND 29R ARE NOT SELECTABLE FROM THE IOS, ACCORDING TO THE IOS ONLY RUNWAY 29 EXISTS", "category": "SPCLST", "repetition": "Permanent", "risk": "High Risk", "status": "* Abdulwahed AlHendi - 22.12.2025 Status that the model has been provided. to be installed. * Fadol Jamjoom - 19.04.2026 RWY 29R does not exist on IOS. Back to SPCLST.", "action": "", "closed": false, "id": "r0212"}];
+
+const SUPABASE_URL = 'https://ywdlvgfqbvszpttggxya.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AFwJhjxcRljhFn6JYRAfYg_50Rw-POf';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let DATA = [];
+let extraMonths = [];
+let nextIdCounter = 1;
+
+function newId(){ return 'r' + String(nextIdCounter++).padStart(4,'0'); }
+
+function showStorageWarning(detail){
+  const w = document.getElementById('storageWarning');
+  if(!w) return;
+  w.innerHTML = '⚠️ Could not connect to the shared database. Your changes right now will only be visible on this device, and won\'t sync with your team.'
+    + (detail ? '<br><span style="font-family:var(--mono);font-size:11px;opacity:.8;">Details: ' + escHtml(detail) + '</span>' : '')
+    + ' <button class="btn ghost small" id="retryConnectionBtn" style="margin-inline-start:10px;">Retry connection</button>';
+  w.classList.remove('hidden');
+  const btn = document.getElementById('retryConnectionBtn');
+  if(btn) btn.addEventListener('click', ()=>{
+    w.classList.add('hidden');
+    const ls = document.getElementById('loadingScreen');
+    const mw = document.getElementById('mainWrap');
+    if(ls) ls.style.display = 'flex';
+    if(mw) mw.style.display = 'none';
+    initApp(2);
+  });
+}
+function hideStorageWarning(){
+  const w = document.getElementById('storageWarning');
+  if(w) w.classList.add('hidden');
+}
+function flashSaved(){
+  const el = document.getElementById('saveIndicator');
+  if(!el) return;
+  el.classList.add('show');
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(()=>el.classList.remove('show'), 1200);
+}
+function stripRow(r){
+  const p = { ...r };
+  delete p._isNew;
+  return p;
+}
+
+/* ---- writes: local mutation already happened by the caller; these push to the cloud ---- */
+const pendingRowSaves = {};
+function queueRowSave(row){
+  const id = row.id;
+  if(pendingRowSaves[id]) clearTimeout(pendingRowSaves[id]);
+  pendingRowSaves[id] = setTimeout(()=>{
+    delete pendingRowSaves[id];
+    saveRowRemote(row);
+  }, 700);
+}
+async function saveRowRemote(row){
+  try{
+    const { error } = await sb.from('issues').upsert(stripRow(row), { onConflict:'id' });
+    if(error) throw error;
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('saveRowRemote failed', e); showStorageWarning(); }
+}
+async function insertRowRemote(row){
+  try{
+    const { error } = await sb.from('issues').insert(stripRow(row));
+    if(error) throw error;
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('insertRowRemote failed', e); showStorageWarning(); }
+}
+async function insertRowsRemote(rows){
+  if(!rows.length) return;
+  try{
+    const { error } = await sb.from('issues').insert(rows.map(stripRow));
+    if(error) throw error;
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('insertRowsRemote failed', e); showStorageWarning(); }
+}
+async function deleteRowRemote(id){
+  try{
+    const { error } = await sb.from('issues').delete().eq('id', id);
+    if(error) throw error;
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('deleteRowRemote failed', e); showStorageWarning(); }
+}
+async function replaceAllRemote(rows){
+  try{
+    const { error: delErr } = await sb.from('issues').delete().neq('id', '__none__');
+    if(delErr) throw delErr;
+    if(rows.length){
+      const { error: insErr } = await sb.from('issues').insert(rows.map(stripRow));
+      if(insErr) throw insErr;
+    }
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('replaceAllRemote failed', e); showStorageWarning(); }
+}
+async function saveExtraMonthsRemote(){
+  try{
+    const { error } = await sb.from('app_meta').upsert({ key:'extra_months', value: extraMonths }, { onConflict:'key' });
+    if(error) throw error;
+    hideStorageWarning(); flashSaved();
+  }catch(e){ console.error('saveExtraMonthsRemote failed', e); showStorageWarning(); }
+}
+
+/* ---- realtime: pull remote changes from other users into our in-memory DATA ---- */
+function isEditingEntryField(){
+  const active = document.activeElement;
+  const body = document.getElementById('entryBody');
+  return !!(active && body && body.contains(active));
+}
+function softRefresh(){
+  const dash = document.getElementById('page-dashboard');
+  if(dash && !dash.classList.contains('hidden')){
+    renderDashboard();
+  } else if(!isEditingEntryField()){
+    renderEntryFilters();
+    renderEntryTable();
+  }
+  // if the user is actively typing in a cell, skip the visual refresh this tick —
+  // DATA is already up to date in memory and will show on the next natural render
+}
+function bumpIdCounterIfNeeded(id){
+  const n = parseInt(String(id||'').replace('r','')) || 0;
+  if(n >= nextIdCounter) nextIdCounter = n + 1;
+}
+function handleRealtimeIssueChange(payload){
+  if(payload.eventType === 'DELETE'){
+    const id = payload.old && payload.old.id;
+    DATA = DATA.filter(r=>r.id!==id);
+  } else {
+    const incoming = { ...payload.new, closed: !!payload.new.closed };
+    const idx = DATA.findIndex(r=>r.id===incoming.id);
+    if(idx>=0) DATA[idx] = { ...DATA[idx], ...incoming };
+    else DATA.push(incoming);
+    bumpIdCounterIfNeeded(incoming.id);
+  }
+  softRefresh();
+}
+function handleRealtimeMetaChange(payload){
+  if(payload.eventType === 'DELETE') return;
+  const val = payload.new && payload.new.value;
+  if(Array.isArray(val)) extraMonths = val;
+  softRefresh();
+}
+function setupRealtime(){
+  try{
+    sb.channel('issues-changes')
+      .on('postgres_changes', { event:'*', schema:'public', table:'issues' }, handleRealtimeIssueChange)
+      .subscribe();
+    sb.channel('meta-changes')
+      .on('postgres_changes', { event:'*', schema:'public', table:'app_meta' }, handleRealtimeMetaChange)
+      .subscribe();
+  }catch(e){ console.error('Realtime setup failed', e); }
+}
+
+/* ---- initial load ---- */
+function extractErrorMessage(e){
+  if(!e) return 'Unknown error';
+  if(typeof e === 'string') return e;
+  let msg = e.message || '';
+  if(e.hint) msg += (msg?' — ':'') + e.hint;
+  if(e.code) msg += ' (code: ' + e.code + ')';
+  if(msg) return msg;
+  try{ return JSON.stringify(e); }catch(_){ return String(e); }
+}
+
+async function loadFromSupabase(){
+  const { data: issuesData, error: issuesErr } = await sb.from('issues').select('*');
+  if(issuesErr) throw issuesErr;
+
+  if(!issuesData || issuesData.length === 0){
+    const lt = document.getElementById('loadingText');
+    if(lt) lt.textContent = 'Setting up shared data for the first time…';
+    const { error: seedErr } = await sb.from('issues').insert(INITIAL_DATA.map(stripRow));
+    if(seedErr) throw seedErr;
+    DATA = JSON.parse(JSON.stringify(INITIAL_DATA));
+  } else {
+    DATA = issuesData.map(r=>({ ...r, closed: !!r.closed }));
+  }
+
+  const { data: metaRow } = await sb.from('app_meta').select('*').eq('key','extra_months').maybeSingle();
+  extraMonths = (metaRow && Array.isArray(metaRow.value)) ? metaRow.value : [];
+
+  nextIdCounter = DATA.length ? Math.max(...DATA.map(r=>parseInt((r.id||'r0').replace('r',''))||0)) + 1 : 1;
+
+  setupRealtime();
+}
+
+async function initApp(retriesLeft){
+  if(retriesLeft === undefined) retriesLeft = 2;
+  try{
+    if(typeof supabase === 'undefined'){
+      throw new Error('The database library failed to load (network issue)');
+    }
+    await loadFromSupabase();
+    hideStorageWarning();
+    finishLoading();
+  }catch(e){
+    const msg = extractErrorMessage(e);
+    console.error('Failed to load from Supabase (retries left: ' + retriesLeft + ')', e);
+    if(retriesLeft > 0){
+      const lt = document.getElementById('loadingText');
+      if(lt) lt.textContent = 'Connection hiccup, retrying…';
+      setTimeout(()=> initApp(retriesLeft-1), 1500);
+      return;
+    }
+    DATA = JSON.parse(JSON.stringify(INITIAL_DATA));
+    extraMonths = [];
+    nextIdCounter = DATA.length + 1;
+    showStorageWarning(msg);
+    finishLoading();
+  }
+}
+function finishLoading(){
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('mainWrap').style.display = 'block';
+  renderEntryFilters();
+  renderEntryTable();
+  showPage('entry');
+}
+
+function monthSortKey(m){
+  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const parts = String(m).trim().split(/\s+/);
+  if(parts.length===2){
+    const mi = MONTHS.indexOf(parts[0].slice(0,3).toLowerCase());
+    const yr = parseInt(parts[1]);
+    if(mi>=0 && !isNaN(yr)) return yr*12+mi;
+  }
+  return 100000; // unrecognized formats sort last, alphabetically among themselves via secondary key
+}
+function currentMonthOrder(){
+  const set = [...new Set([...DATA.map(r=>r.month||''), ...extraMonths])];
+  return set.sort((a,b)=>{
+    const ka = monthSortKey(a), kb = monthSortKey(b);
+    if(ka!==kb) return ka-kb;
+    return a.localeCompare(b);
+  });
+}
+function currentCats(){ return [...new Set(DATA.map(r=>r.category||''))].sort((a,b)=> (a==='')-(b==='') || a.localeCompare(b)); }
+function currentReps(){ return [...new Set(DATA.map(r=>r.repetition||''))]; }
+function labelOrNotSet(v){ return v ? v : '(Not set)'; }
+
+function compareRows(a, b){
+  const ka = monthSortKey(a.month), kb = monthSortKey(b.month);
+  if(ka!==kb) return ka-kb;
+  if(ka===100000 && a.month!==b.month) return String(a.month||'').localeCompare(String(b.month||''));
+  const na = parseFloat(a.no), nb = parseFloat(b.no);
+  const naOk = !isNaN(na), nbOk = !isNaN(nb);
+  if(naOk && nbOk) return na-nb;
+  if(naOk) return -1;
+  if(nbOk) return 1;
+  return 0;
+}
+
+const RISK_HEX = {'High Risk':'#D6383D','Mid Risk':'#C6811C','Low Risk':'#2C9A6A','Unknown':'#96A1B7'};
+const RISK_LABEL = {'High Risk':'High','Mid Risk':'Medium','Low Risk':'Low','Unknown':'Unknown'};
+const RISK_CLASS = {'High Risk':'high-risk','Mid Risk':'mid-risk','Low Risk':'low-risk'};
+
+/* ============================================================
+   PAGE ROUTING
+   ============================================================ */
+function showPage(name){
+  document.getElementById('page-entry').classList.toggle('hidden', name!=='entry');
+  document.getElementById('page-dashboard').classList.toggle('hidden', name!=='dashboard');
+  document.getElementById('pageBadge').textContent = name==='entry' ? 'Data Entry' : 'Dashboard';
+  if(name==='dashboard') renderDashboard();
+  window.scrollTo({top:0});
+}
+document.getElementById('doneBtn').addEventListener('click', ()=> showPage('dashboard'));
+document.getElementById('backToEntryBtn').addEventListener('click', ()=> { renderEntryFilters(); renderEntryTable(); showPage('entry'); });
+
+/* ============================================================
+   TOP BAR ACTIONS
+   ============================================================ */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'fstd_risk_data.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      if(!Array.isArray(parsed)) throw new Error('not an array');
+      DATA = parsed;
+      nextIdCounter = DATA.length ? Math.max(...DATA.map(r=>parseInt((r.id||'r0').replace('r',''))||0)) + 1 : 1;
+      replaceAllRemote(DATA);
+      entryState.page = 1;
+      renderEntryFilters(); renderEntryTable();
+      showAlert('Data imported successfully: ' + DATA.length + ' items loaded.');
+    }catch(err){
+      showAlert('Could not read that file — make sure it is a JSON export from this tool.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  showConfirm('This will discard all edits and restore the original 212-item dataset. Continue?', ()=>{
+    DATA = JSON.parse(JSON.stringify(INITIAL_DATA));
+    nextIdCounter = DATA.length + 1;
+    replaceAllRemote(DATA);
+    entryState.page = 1;
+    renderEntryFilters(); renderEntryTable();
+  });
+});
+
+/* ============================================================
+   MODAL HELPERS
+   ============================================================ */
+function openModal(html){
+  document.getElementById('modalPanel').innerHTML = html;
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+function closeModal(){
+  document.getElementById('modalOverlay').classList.add('hidden');
+  document.getElementById('modalPanel').innerHTML = '';
+}
+document.getElementById('modalOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'modalOverlay') closeModal();
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape') closeModal();
+});
+
+function showConfirm(message, onConfirm){
+  openModal(`
+    <div class="modal-header">
+      <h2>Please confirm</h2>
+      <button class="modal-close" id="confirmCancelX">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub" style="margin-bottom:0;">${escHtml(message)}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" id="confirmCancelBtn">Cancel</button>
+      <button class="btn primary" id="confirmOkBtn">Confirm</button>
+    </div>
+  `);
+  document.getElementById('confirmCancelX').addEventListener('click', closeModal);
+  document.getElementById('confirmCancelBtn').addEventListener('click', closeModal);
+  document.getElementById('confirmOkBtn').addEventListener('click', ()=>{
+    closeModal();
+    onConfirm();
+  });
+}
+function showAlert(message){
+  openModal(`
+    <div class="modal-header">
+      <h2>Notice</h2>
+      <button class="modal-close" id="alertCloseX">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub" style="margin-bottom:0; white-space:pre-line;">${escHtml(message)}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn primary" id="alertOkBtn">OK</button>
+    </div>
+  `);
+  document.getElementById('alertCloseX').addEventListener('click', closeModal);
+  document.getElementById('alertOkBtn').addEventListener('click', closeModal);
+}
+
+/* ============================================================
+   ADD MONTH
+   ============================================================ */
+document.getElementById('addMonthBtn').addEventListener('click', ()=>{
+  const existing = currentMonthOrder();
+  openModal(`
+    <div class="modal-header">
+      <h2>Add a New Month</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub">This adds an empty month to the timeline and filters so it's ready before you start entering items for it. Use the format <b>"Mon YYYY"</b> (e.g. "Jul 2026") so it sorts correctly alongside the others.</div>
+      <label class="field-label">Month label</label>
+      <input class="field-input" id="newMonthInput" placeholder="e.g. Jul 2026" list="existingMonthsList">
+      <datalist id="existingMonthsList">${existing.filter(m=>m!=='').map(m=>`<option value="${escAttr(m)}">`).join('')}</datalist>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="confirmAddMonthBtn">Add Month</button>
+    </div>
+  `);
+  const input = document.getElementById('newMonthInput');
+  input.focus();
+  const submit = ()=>{
+    const val = input.value.trim();
+    if(!val){ input.focus(); return; }
+    if(!currentMonthOrder().includes(val)){
+      extraMonths.push(val);
+      saveExtraMonthsRemote();
+    }
+    entryState.month = '';
+    renderEntryFilters();
+    document.getElementById('entryMonthFilter').value = '';
+    renderEntryTable();
+    closeModal();
+  };
+  document.getElementById('confirmAddMonthBtn').addEventListener('click', submit);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); submit(); } });
+});
+
+/* ============================================================
+   EXCEL IMPORT — parser (works on plain arrays-of-arrays; no DOM dependency)
+   ============================================================ */
+const FIELD_ALIASES = {
+  no: ['no.', 'no', '#'],
+  fstd: ['fstd', 'fstd/device', 'device', 'simulator'],
+  sr: ['sr', 'job card', 'jobcard', 'job card1'],
+  details: ['details', 'job card2', 'description'],
+  category: ['category'],
+  repetition: ['repetition', 'reptition'],
+  risk: ['risk level', 'risk'],
+  status: ['current status', 'status'],
+  action: ['corrective action', 'action']
+};
+function normHeader(s){ return String(s==null?'':s).trim().toLowerCase(); }
+function isRowBlank(row){
+  return !row || row.every(c=> c===null || c===undefined || String(c).trim()==='');
+}
+function findHeaderRow(aoa){
+  for(let r=0;r<Math.min(aoa.length, 40);r++){
+    const row = aoa[r] || [];
+    const map = {};
+    row.forEach((cell, c)=>{
+      const n = normHeader(cell);
+      if(!n) return;
+      for(const field of Object.keys(FIELD_ALIASES)){
+        if(map[field]!==undefined) continue;
+        if(FIELD_ALIASES[field].includes(n)){ map[field]=c; break; }
+      }
+    });
+    if(map.category!==undefined && map.risk!==undefined && (map.sr!==undefined||map.details!==undefined||map.action!==undefined)){
+      return { rowIndex:r, map };
+    }
+  }
+  return null;
+}
+function findInfoBlockFstd(aoa){
+  for(let r=0;r<Math.min(aoa.length, 15);r++){
+    const row = aoa[r]||[];
+    for(let c=0;c<row.length;c++){
+      if(normHeader(row[c])==='fstd'){
+        let val = null;
+        for(let c2=c+1;c2<row.length;c2++){
+          if(row[c2]!==null && row[c2]!==undefined && String(row[c2]).trim()!==''){ val = String(row[c2]).trim(); break; }
+        }
+        return { rowIndex:r, colIndex:c, fstdValue: val };
+      }
+    }
+  }
+  return null;
+}
+const IMPORT_MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const IMPORT_MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function extractMonthFromSheetName(name, filenameYearHint){
+  const clean = String(name==null?'':name).trim();
+  const m1 = clean.match(/([A-Za-z]{3,9})\.?\s+(\d{4})/);
+  if(m1){
+    const key = m1[1].toLowerCase().slice(0,3);
+    const mi = IMPORT_MONTH_ABBR.findIndex(mm=>mm.toLowerCase()===key);
+    if(mi>=0) return IMPORT_MONTH_ABBR[mi] + ' ' + m1[2];
+  }
+  const lower = clean.toLowerCase();
+  let mi2 = IMPORT_MONTHS.indexOf(lower);
+  if(mi2<0) mi2 = IMPORT_MONTH_ABBR.findIndex(mm=>mm.toLowerCase()===lower.slice(0,3));
+  if(mi2>=0){
+    const year = filenameYearHint || String(new Date().getFullYear());
+    return IMPORT_MONTH_ABBR[mi2] + ' ' + year;
+  }
+  return clean || 'Unknown';
+}
+function normalizeRiskValue(v){
+  const n = normHeader(v);
+  if(n==='high risk' || n==='high') return 'High Risk';
+  if(n==='mid risk' || n==='medium risk' || n==='medium') return 'Mid Risk';
+  if(n==='low risk' || n==='low') return 'Low Risk';
+  return 'Unknown';
+}
+function cellStr(v){
+  if(v===null || v===undefined) return '';
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  return String(v).trim();
+}
+function cellStrClean(v){
+  return cellStr(v).replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function parseSheetForImport(sheetName, aoa, filenameYearHint){
+  const header = findHeaderRow(aoa);
+  let colMap, dataStartRow, fstdGlobal=null;
+  if(header){
+    colMap = header.map;
+    dataStartRow = header.rowIndex+1;
+    if(colMap.fstd===undefined){
+      const info = findInfoBlockFstd(aoa);
+      if(info) fstdGlobal = info.fstdValue;
+    }
+  } else {
+    const info = findInfoBlockFstd(aoa);
+    if(!info) return null;
+    fstdGlobal = info.fstdValue;
+    const c = info.colIndex;
+    colMap = { no:c, sr:c+1, details:c+2, category:c+3, repetition:c+4, risk:c+5, status:c+6, action:c+7 };
+    let r = info.rowIndex+1;
+    while(r<aoa.length && !isRowBlank(aoa[r])) r++;
+    while(r<aoa.length && isRowBlank(aoa[r])) r++;
+    dataStartRow = r;
+  }
+  const rows = [];
+  for(let r=dataStartRow; r<aoa.length; r++){
+    const row = aoa[r];
+    if(isRowBlank(row)) continue;
+    const get = (field)=> colMap[field]!==undefined ? row[colMap[field]] : undefined;
+    const noVal = get('no');
+    if(noVal===undefined || noVal===null || String(noVal).trim()==='') continue;
+    const catRaw = cellStr(get('category'));
+    rows.push({
+      no: cellStr(noVal),
+      fstd: cellStr(colMap.fstd!==undefined ? row[colMap.fstd] : fstdGlobal),
+      sr: cellStr(get('sr')),
+      details: cellStrClean(get('details')),
+      category: catRaw ? catRaw.toUpperCase() : '',
+      repetition: cellStr(get('repetition')),
+      risk: normalizeRiskValue(get('risk')),
+      status: cellStrClean(get('status')),
+      action: cellStrClean(get('action')),
+    });
+  }
+  const month = extractMonthFromSheetName(sheetName, filenameYearHint);
+  const fstdGuess = fstdGlobal || (rows[0] && rows[0].fstd) || '';
+  return { sheetName, month, fstdGuess, headerDetected: !!header, rows };
+}
+
+/* ============================================================
+   EXCEL IMPORT — UI flow
+   ============================================================ */
+document.getElementById('importExcelBtn').addEventListener('click', ()=> document.getElementById('importExcelFile').click());
+document.getElementById('importExcelFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const yearMatch = file.name.match(/(20\d{2}|19\d{2})/);
+  const filenameYearHint = yearMatch ? yearMatch[1] : null;
+  const reader = new FileReader();
+  reader.onload = (evt)=>{
+    try{
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, {type:'array', cellDates:true});
+      const sheets = wb.SheetNames.map(name=>{
+        const ws = wb.Sheets[name];
+        const aoa = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+        return { name, aoa };
+      });
+      const parsedSheets = sheets.map(s=>{
+        const result = parseSheetForImport(s.name, s.aoa, filenameYearHint);
+        return result || { sheetName: s.name, month:'', fstdGuess:'', headerDetected:false, rows:[], failed:true };
+      });
+      showImportPreview(parsedSheets, file.name);
+    }catch(err){
+      showAlert('Could not read that Excel file. Make sure it is a valid .xlsx file.\n\n' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+});
+
+function showImportPreview(parsedSheets, filename){
+  const existingMonths = currentMonthOrder();
+  const totalRows = parsedSheets.reduce((s,p)=>s+p.rows.length,0);
+  const cardsHtml = parsedSheets.map((p, idx)=>{
+    if(p.failed || p.rows.length===0){
+      return `
+        <div class="import-sheet-card excluded" data-idx="${idx}">
+          <div class="isc-top">
+            <span class="isc-name">Sheet: ${escHtml(p.sheetName)}</span>
+            <span class="isc-badge warn">No data table detected — skipped</span>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="import-sheet-card" data-idx="${idx}">
+        <div class="isc-top">
+          <span class="isc-name">Sheet: ${escHtml(p.sheetName)}</span>
+          <span class="isc-badge">${p.headerDetected ? 'Header row detected' : 'Layout matched (no header row)'}</span>
+        </div>
+        <div class="isc-grid">
+          <div>
+            <label class="field-label">Assign to month</label>
+            <input class="field-input import-month-input" data-idx="${idx}" value="${escAttr(p.month)}" list="importMonthsList">
+          </div>
+          <div>
+            <label class="field-label">FSTD / Device (applies to all rows in this sheet, optional override)</label>
+            <input class="field-input import-fstd-input" data-idx="${idx}" value="${escAttr(p.fstdGuess)}" placeholder="Leave blank to keep per-row values">
+          </div>
+          <div class="isc-count">${p.rows.length} item${p.rows.length===1?'':'s'}</div>
+        </div>
+        <div class="isc-toggle" style="margin-top:10px;">
+          <input type="checkbox" class="chk import-include-chk" data-idx="${idx}" checked>
+          <label>Include this sheet</label>
+        </div>
+      </div>`;
+  }).join('');
+
+  openModal(`
+    <div class="modal-header">
+      <h2>Import from Excel</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub"><b>${escHtml(filename)}</b> — found ${parsedSheets.length} sheet${parsedSheets.length===1?'':'s'}, ${totalRows} item${totalRows===1?'':'s'} total. Review the month and device for each sheet below before importing — you can fix anything afterward on the Data Entry page too.</div>
+      <datalist id="importMonthsList">${existingMonths.filter(m=>m!=='').map(m=>`<option value="${escAttr(m)}">`).join('')}</datalist>
+      ${cardsHtml}
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" id="confirmImportBtn">Import ${totalRows} Item${totalRows===1?'':'s'}</button>
+    </div>
+  `);
+
+  document.getElementById('confirmImportBtn').addEventListener('click', ()=>{
+    let imported = 0;
+    const newRows = [];
+    document.querySelectorAll('.import-sheet-card').forEach(card=>{
+      const idx = parseInt(card.getAttribute('data-idx'));
+      const p = parsedSheets[idx];
+      if(!p || p.failed || p.rows.length===0) return;
+      const includeChk = card.querySelector('.import-include-chk');
+      if(includeChk && !includeChk.checked) return;
+      const monthInput = card.querySelector('.import-month-input');
+      const fstdInput = card.querySelector('.import-fstd-input');
+      const monthVal = monthInput ? monthInput.value.trim() : p.month;
+      const fstdOverride = fstdInput ? fstdInput.value.trim() : '';
+      p.rows.forEach(row=>{
+        const newRow = {
+          id: newId(),
+          no: row.no, month: monthVal,
+          fstd: fstdOverride || row.fstd,
+          sr: row.sr, details: row.details,
+          category: row.category, repetition: row.repetition,
+          risk: row.risk, status: row.status, action: row.action,
+          closed: false
+        };
+        DATA.push(newRow);
+        newRows.push(newRow);
+        imported++;
+      });
+    });
+    insertRowsRemote(newRows);
+    entryState.page = 1;
+    renderEntryFilters();
+    renderEntryTable();
+    closeModal();
+    if(imported>0){
+      showAlert(imported + ' item(s) imported successfully.');
+    } else {
+      showAlert('No items were imported — check that at least one sheet is included.');
+    }
+  });
+}
+
+/* ============================================================
+   ENTRY PAGE
+   ============================================================ */
+let entryState = { search:'', month:'', risk:'', page:1 };
+const ENTRY_PAGE_SIZE = 10;
+
+function entryFiltered(){
+  const q = entryState.search.trim().toLowerCase();
+  return DATA.filter(r=>
+    (entryState.month==='' || r.month===entryState.month) &&
+    (entryState.risk==='' || r.risk===entryState.risk) &&
+    (q==='' ||
+      (r.fstd||'').toLowerCase().includes(q) ||
+      (r.details||'').toLowerCase().includes(q) ||
+      String(r.sr||'').toLowerCase().includes(q) ||
+      (r.category||'').toLowerCase().includes(q)
+    )
+  ).sort(compareRows);
+}
+
+function renderEntryFilters(){
+  const monthSel = document.getElementById('entryMonthFilter');
+  const cur = entryState.month;
+  monthSel.innerHTML = '<option value="">All months</option>' +
+    currentMonthOrder().filter(m=>m!=='').map(m=>`<option value="${escAttr(m)}" ${m===cur?'selected':''}>${escHtml(m)}</option>`).join('');
+}
+
+function jumpToRowPage(id){
+  const list = entryFiltered();
+  const idx = list.findIndex(x=>x.id===id);
+  entryState.page = idx>=0 ? Math.floor(idx/ENTRY_PAGE_SIZE)+1 : entryState.page;
+  renderEntryTable();
+}
+
+function renderEntryTable(){
+  const list = entryFiltered();
+  const totalPages = Math.max(1, Math.ceil(list.length/ENTRY_PAGE_SIZE));
+  if(entryState.page>totalPages) entryState.page = totalPages;
+  const start = (entryState.page-1)*ENTRY_PAGE_SIZE;
+  const pageItems = list.slice(start, start+ENTRY_PAGE_SIZE);
+
+  document.getElementById('entryCount').textContent = `${list.length} of ${DATA.length} items shown`;
+  document.getElementById('totalCountText').textContent = DATA.length + ' item' + (DATA.length===1?'':'s');
+
+  const cats = currentCats();
+  const months = currentMonthOrder();
+
+  const body = document.getElementById('entryBody');
+  body.innerHTML = '';
+  const catListId = 'catDatalist';
+  if(!document.getElementById(catListId)){
+    const dl = document.createElement('datalist');
+    dl.id = catListId;
+    document.body.appendChild(dl);
+  }
+  document.getElementById(catListId).innerHTML = cats.map(c=>`<option value="${escAttr(c)}">`).join('');
+  const monthListId = 'monthDatalist';
+  if(!document.getElementById(monthListId)){
+    const dl = document.createElement('datalist');
+    dl.id = monthListId;
+    document.body.appendChild(dl);
+  }
+  document.getElementById(monthListId).innerHTML = months.map(m=>`<option value="${escAttr(m)}">`).join('');
+
+  pageItems.forEach(r=>{
+    const tr = document.createElement('tr');
+    if(r._isNew) tr.className = 'new-row';
+    tr.innerHTML = `
+      <td class="col-no"><input class="cell-input" data-field="no" value="${escAttr(r.no ?? '')}"></td>
+      <td class="col-month"><input class="cell-input" list="${monthListId}" data-field="month" value="${escAttr(r.month||'')}"></td>
+      <td class="col-fstd"><input class="cell-input" data-field="fstd" value="${escAttr(r.fstd||'')}"></td>
+      <td class="col-sr"><input class="cell-input" data-field="sr" value="${escAttr(r.sr||'')}"></td>
+      <td class="col-details"><textarea class="cell-textarea" data-field="details">${escHtml(r.details||'')}</textarea></td>
+      <td class="col-cat"><input class="cell-input" list="${catListId}" data-field="category" value="${escAttr(r.category||'')}"></td>
+      <td class="col-rep">
+        <select class="cell-select" data-field="repetition">
+          <option value="" ${!r.repetition?'selected':''}>—</option>
+          <option value="Permanent" ${r.repetition==='Permanent'?'selected':''}>Permanent</option>
+          <option value="Frequent" ${r.repetition==='Frequent'?'selected':''}>Frequent</option>
+          <option value="Mostly" ${r.repetition==='Mostly'?'selected':''}>Mostly</option>
+          <option value="Rarely" ${r.repetition==='Rarely'?'selected':''}>Rarely</option>
+          <option value="No" ${r.repetition==='No'?'selected':''}>No</option>
+          ${(r.repetition && !['Permanent','Frequent','Mostly','Rarely','No'].includes(r.repetition)) ? `<option value="${escAttr(r.repetition)}" selected>${escHtml(r.repetition)}</option>` : ''}
+        </select>
+      </td>
+      <td class="col-risk">
+        <select class="cell-select risk-select ${RISK_CLASS[r.risk]||''}" data-field="risk">
+          <option value="High Risk" ${r.risk==='High Risk'?'selected':''}>High Risk</option>
+          <option value="Mid Risk" ${r.risk==='Mid Risk'?'selected':''}>Medium Risk</option>
+          <option value="Low Risk" ${r.risk==='Low Risk'?'selected':''}>Low Risk</option>
+          <option value="Unknown" ${(!r.risk||r.risk==='Unknown')?'selected':''}>Unknown</option>
+        </select>
+      </td>
+      <td class="col-status"><textarea class="cell-textarea" data-field="status">${escHtml(r.status||'')}</textarea></td>
+      <td class="col-action"><textarea class="cell-textarea" data-field="action">${escHtml(r.action||'')}</textarea></td>
+      <td class="col-closed"><input type="checkbox" class="chk" data-field="closed" ${r.closed?'checked':''}></td>
+      <td class="col-del"><button class="del-btn" title="Delete row">✕</button></td>
+    `;
+    tr.querySelectorAll('[data-field]').forEach(el=>{
+      const field = el.getAttribute('data-field');
+      const evt = (el.tagName==='SELECT' || el.type==='checkbox') ? 'change' : 'input';
+      el.addEventListener(evt, ()=>{
+        let val = el.type==='checkbox' ? el.checked : el.value;
+        r[field] = val;
+        delete r._isNew;
+        if(field==='risk'){ el.className = 'cell-select risk-select ' + (RISK_CLASS[val]||''); }
+        queueRowSave(r);
+        if(field==='month' || field==='category'){ renderEntryFilters(); }
+      });
+      if(field==='no' || field==='month'){
+        el.addEventListener('change', ()=>{ jumpToRowPage(r.id); });
+        el.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } });
+      }
+    });
+    tr.querySelector('.del-btn').addEventListener('click', ()=>{
+      showConfirm('Delete this item? This cannot be undone (unless you re-import a backup).', ()=>{
+        DATA = DATA.filter(x=>x.id!==r.id);
+        deleteRowRemote(r.id);
+        renderEntryFilters();
+        renderEntryTable();
+      });
+    });
+    body.appendChild(tr);
+  });
+
+  document.getElementById('entryPageInfo').textContent = `Page ${entryState.page} of ${totalPages}`;
+  const pager = document.getElementById('entryPager');
+  pager.innerHTML = '';
+  for(let p=1;p<=totalPages;p++){
+    const b = document.createElement('button');
+    b.textContent = p;
+    if(p===entryState.page) b.className='active';
+    b.onclick = ()=>{ entryState.page=p; renderEntryTable(); };
+    pager.appendChild(b);
+  }
+}
+
+document.getElementById('addRowBtn').addEventListener('click', ()=>{
+  const months = currentMonthOrder();
+  const defaultMonth = months.length ? months[months.length-1] : '';
+  const row = {
+    id:newId(), no:'', month:defaultMonth, fstd:'', sr:'', details:'',
+    category:'', repetition:'', risk:'Unknown', status:'', action:'', closed:false, _isNew:true
+  };
+  DATA.unshift(row);
+  insertRowRemote(row);
+  entryState.search=''; entryState.month=''; entryState.risk='';
+  document.getElementById('entrySearch').value='';
+  document.getElementById('entryRiskFilter').value='';
+  renderEntryFilters();
+  document.getElementById('entryMonthFilter').value='';
+  jumpToRowPage(row.id);
+  const newNoInput = document.querySelector('#entryBody tr.new-row input[data-field="no"]');
+  if(newNoInput) newNoInput.focus();
+});
+
+document.getElementById('entrySearch').addEventListener('input', e=>{ entryState.search = e.target.value; entryState.page=1; renderEntryTable(); });
+document.getElementById('entryMonthFilter').addEventListener('change', e=>{ entryState.month = e.target.value; entryState.page=1; renderEntryTable(); });
+document.getElementById('entryRiskFilter').addEventListener('change', e=>{ entryState.risk = e.target.value; entryState.page=1; renderEntryTable(); });
+
+function escHtml(s){
+  if(s===undefined||s===null) return '';
+  return String(s).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+}
+function escAttr(s){
+  if(s===undefined||s===null) return '';
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============================================================
+   DASHBOARD PAGE
+   ============================================================ */
+let dashState = {
+  months: new Set(),
+  risks: new Set(['High Risk','Mid Risk','Low Risk','Unknown']),
+  cats: new Set(),
+  reps: new Set(),
+  status: new Set(['open','closed']),
+  fstdSearch: '',
+  page: 1
+};
+const DASH_PAGE_SIZE = 12;
+let dashInitialized = false;
+
+function syncDashDimensions(){
+  const months = currentMonthOrder();
+  const cats = currentCats();
+  const reps = currentReps();
+  if(!dashInitialized){
+    dashState.months = new Set(months);
+    dashState.cats = new Set(cats);
+    dashState.reps = new Set(reps);
+    dashInitialized = true;
+  } else {
+    months.forEach(m=>{ if(!dashState._knownMonths || !dashState._knownMonths.has(m)) dashState.months.add(m); });
+    cats.forEach(c=>{ if(!dashState._knownCats || !dashState._knownCats.has(c)) dashState.cats.add(c); });
+    reps.forEach(rp=>{ if(!dashState._knownReps || !dashState._knownReps.has(rp)) dashState.reps.add(rp); });
+  }
+  dashState._knownMonths = new Set(months);
+  dashState._knownCats = new Set(cats);
+  dashState._knownReps = new Set(reps);
+}
+
+function dashFiltered(){
+  const q = dashState.fstdSearch.trim().toLowerCase();
+  return DATA.filter(r=>
+    dashState.months.has(r.month||'') &&
+    dashState.risks.has(r.risk||'Unknown') &&
+    dashState.cats.has(r.category||'') &&
+    dashState.reps.has(r.repetition||'') &&
+    dashState.status.has(r.closed ? 'closed':'open') &&
+    (q==='' || (r.fstd||'').toLowerCase().includes(q) || (r.details||'').toLowerCase().includes(q) || String(r.sr||'').toLowerCase().includes(q))
+  ).sort(compareRows);
+}
+function countBy(list, key){ const m={}; list.forEach(r=>{ const k=r[key]||'Unknown'; m[k]=(m[k]||0)+1; }); return m; }
+
+function renderDashboard(){
+  syncDashDimensions();
+  renderStrips();
+  renderKPIs();
+  renderChips();
+  renderDonut();
+  renderHBar();
+  renderTrend();
+  renderTable();
+}
+
+function renderStrips(){
+  const el = document.getElementById('stripsRow');
+  el.innerHTML = '';
+  const months = currentMonthOrder();
+  if(months.length===0){ el.innerHTML = '<div class="empty-state">No data yet — add items on the Data Entry page.</div>'; return; }
+  months.forEach(m=>{
+    const items = DATA.filter(r=>(r.month||'')===m);
+    const high = items.filter(r=>r.risk==='High Risk').length;
+    const mid = items.filter(r=>r.risk==='Mid Risk').length;
+    const low = items.filter(r=>r.risk==='Low Risk').length;
+    const total = items.length;
+    const div = document.createElement('div');
+    div.className = 'strip' + (dashState.months.has(m) ? ' active':'') + (high>=4 ? ' high-flag':'');
+    div.innerHTML = `
+      <div class="m">${escHtml(labelOrNotSet(m))}</div>
+      <div class="n">${total}</div>
+      <div class="bars">
+        ${high?`<span style="background:${RISK_HEX['High Risk']};width:${high/total*100}%"></span>`:''}
+        ${mid?`<span style="background:${RISK_HEX['Mid Risk']};width:${mid/total*100}%"></span>`:''}
+        ${low?`<span style="background:${RISK_HEX['Low Risk']};width:${low/total*100}%"></span>`:''}
+      </div>`;
+    div.onclick = ()=>{
+      if(dashState.months.has(m) && dashState.months.size===1){ dashState.months = new Set(months); }
+      else { dashState.months = new Set([m]); }
+      dashState.page=1; renderDashboard();
+    };
+    el.appendChild(div);
+  });
+}
+
+function renderKPIs(){
+  const list = dashFiltered();
+  const high = list.filter(r=>r.risk==='High Risk').length;
+  const mid = list.filter(r=>r.risk==='Mid Risk').length;
+  const closed = list.filter(r=>r.closed).length;
+  const el = document.getElementById('kpiRow');
+  el.innerHTML = `
+    <div class="kpi amber"><div class="label">Total Items (filtered)</div><div class="value">${list.length} <small>/ ${DATA.length}</small></div></div>
+    <div class="kpi high"><div class="label">High Risk</div><div class="value">${high} <small>${list.length? Math.round(high/list.length*100):0}%</small></div></div>
+    <div class="kpi mid"><div class="label">Medium Risk</div><div class="value">${mid} <small>${list.length? Math.round(mid/list.length*100):0}%</small></div></div>
+    <div class="kpi low"><div class="label">Closed</div><div class="value">${closed} <small>${list.length? Math.round(closed/list.length*100):0}%</small></div></div>
+    <div class="kpi"><div class="label">Open / In Progress</div><div class="value">${list.length-closed}</div></div>
+  `;
+}
+
+function toggleSetVal(set, val){
+  if(set.has(val)){ if(set.size>1) set.delete(val); }
+  else set.add(val);
+}
+function filtered_ignoring(dim){
+  const q = dashState.fstdSearch.trim().toLowerCase();
+  return DATA.filter(r=>{
+    const checks = {
+      months: dashState.months.has(r.month||''),
+      risks: dashState.risks.has(r.risk||'Unknown'),
+      cats: dashState.cats.has(r.category||''),
+      reps: dashState.reps.has(r.repetition||''),
+      status: dashState.status.has(r.closed?'closed':'open')
+    };
+    let ok = true;
+    Object.keys(checks).forEach(k=>{ if(k!==dim) ok = ok && checks[k]; });
+    return ok && (q==='' || (r.fstd||'').toLowerCase().includes(q) || (r.details||'').toLowerCase().includes(q) || String(r.sr||'').toLowerCase().includes(q));
+  });
+}
+
+function renderChips(){
+  const riskEl = document.getElementById('riskChips'); riskEl.innerHTML='';
+  ['High Risk','Mid Risk','Low Risk'].forEach(rk=>{
+    const cnt = filtered_ignoring('risks').filter(r=>(r.risk||'Unknown')===rk).length;
+    const on = dashState.risks.has(rk);
+    const d = document.createElement('div');
+    d.className = 'chip'+(on?' on':'');
+    d.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><span class="swatch" style="background:${RISK_HEX[rk]}"></span>${RISK_LABEL[rk]}</span><span class="cnt">${cnt}</span>`;
+    d.onclick = ()=>{ toggleSetVal(dashState.risks, rk); renderDashboard(); };
+    riskEl.appendChild(d);
+  });
+
+  const catEl = document.getElementById('catChips'); catEl.innerHTML='';
+  currentCats().forEach(c=>{
+    const cnt = filtered_ignoring('cats').filter(r=>(r.category||'')===c).length;
+    const on = dashState.cats.has(c);
+    const d = document.createElement('div');
+    d.className = 'chip'+(on?' on':'');
+    d.innerHTML = `<span>${escHtml(labelOrNotSet(c))}</span><span class="cnt">${cnt}</span>`;
+    d.onclick = ()=>{ toggleSetVal(dashState.cats, c); renderDashboard(); };
+    catEl.appendChild(d);
+  });
+
+  const repEl = document.getElementById('repChips'); repEl.innerHTML='';
+  currentReps().forEach(rp=>{
+    const cnt = filtered_ignoring('reps').filter(r=>(r.repetition||'')===rp).length;
+    const on = dashState.reps.has(rp);
+    const d = document.createElement('div');
+    d.className = 'chip'+(on?' on':'');
+    d.innerHTML = `<span>${escHtml(labelOrNotSet(rp))}</span><span class="cnt">${cnt}</span>`;
+    d.onclick = ()=>{ toggleSetVal(dashState.reps, rp); renderDashboard(); };
+    repEl.appendChild(d);
+  });
+
+  const stEl = document.getElementById('statusChips'); stEl.innerHTML='';
+  [['open','Open'],['closed','Closed']].forEach(([key,label])=>{
+    const cnt = filtered_ignoring('status').filter(r=> (r.closed?'closed':'open')===key).length;
+    const on = dashState.status.has(key);
+    const d = document.createElement('div');
+    d.className = 'chip'+(on?' on':'');
+    d.innerHTML = `<span>${label}</span><span class="cnt">${cnt}</span>`;
+    d.onclick = ()=>{ toggleSetVal(dashState.status, key); renderDashboard(); };
+    stEl.appendChild(d);
+  });
+}
+
+function renderDonut(){
+  const list = dashFiltered();
+  const counts = countBy(list, 'risk');
+  const order = ['High Risk','Mid Risk','Low Risk','Unknown'].filter(k=>counts[k]);
+  const total = list.length || 1;
+  const svg = document.getElementById('donutSvg');
+  const r = 60, cx=75, cy=75, sw=18;
+  let offset = 0;
+  let paths = '';
+  order.forEach(k=>{
+    const frac = counts[k]/total;
+    const dash = frac * 2*Math.PI*r;
+    const gap = 2*Math.PI*r - dash;
+    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RISK_HEX[k]}" stroke-width="${sw}"
+      stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" stroke-linecap="butt"/>`;
+    offset += dash;
+  });
+  svg.innerHTML = `${paths}<text x="75" y="70" text-anchor="middle" fill="#1C2635" font-family="IBM Plex Mono" font-size="24" font-weight="600">${list.length}</text><text x="75" y="88" text-anchor="middle" fill="#66738C" font-family="IBM Plex Sans" font-size="11">items</text>`;
+
+  const legend = document.getElementById('donutLegend'); legend.innerHTML='';
+  ['High Risk','Mid Risk','Low Risk'].forEach(k=>{
+    const c = counts[k]||0;
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (dashState.risks.has(k)?'':' dim');
+    item.innerHTML = `<span class="sw" style="background:${RISK_HEX[k]}"></span><span class="lbl">${RISK_LABEL[k]} Risk</span><span class="val">${c} (${list.length?Math.round(c/list.length*100):0}%)</span>`;
+    item.onclick = ()=>{ toggleSetVal(dashState.risks, k); renderDashboard(); };
+    legend.appendChild(item);
+  });
+}
+
+function renderHBar(){
+  const list = dashFiltered();
+  const counts = countBy(list.filter(r=>r.fstd && r.fstd!=='N/A'), 'fstd');
+  const arr = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const max = arr.length? arr[0][1] : 1;
+  const el = document.getElementById('hbarChart'); el.innerHTML='';
+  if(arr.length===0){ el.innerHTML = '<div class="empty-state" style="padding:20px;">No device data for this selection</div>'; return; }
+  arr.forEach(([name,cnt])=>{
+    const active = dashState.fstdSearch.trim().toLowerCase() === name.toLowerCase();
+    const row = document.createElement('div');
+    row.className = 'hbar-row' + (dashState.fstdSearch && !active ? ' dim':'');
+    row.innerHTML = `<div class="name" title="${escAttr(name)}">${name.length>14? escHtml(name.slice(0,13))+'…':escHtml(name)}</div>
+      <div class="hbar-track"><div class="hbar-fill" style="width:${cnt/max*100}%"></div></div>
+      <div class="cnt">${cnt}</div>`;
+    row.onclick = ()=>{
+      document.getElementById('fstdSearch').value = active ? '' : name;
+      dashState.fstdSearch = active ? '' : name;
+      dashState.page=1; renderDashboard();
+    };
+    el.appendChild(row);
+  });
+}
+
+function renderTrend(){
+  const el = document.getElementById('trendChart'); el.innerHTML='';
+  const months = currentMonthOrder();
+  if(months.length===0) return;
+  const maxTotal = Math.max(...months.map(m=>DATA.filter(r=>(r.month||'')===m && matchesNonMonth(r)).length), 1);
+  months.forEach(m=>{
+    const items = DATA.filter(r=>(r.month||'')===m && matchesNonMonth(r));
+    const high = items.filter(r=>r.risk==='High Risk').length;
+    const mid = items.filter(r=>r.risk==='Mid Risk').length;
+    const low = items.filter(r=>r.risk==='Low Risk').length;
+    const total = items.length;
+    const h = total/maxTotal*120;
+    const col = document.createElement('div');
+    col.className = 'trend-col' + (dashState.months.has(m)?'':' dim');
+    const stack = document.createElement('div');
+    stack.className = 'trend-stack';
+    stack.style.height = Math.max(h,2)+'px';
+    if(total>0){
+      stack.innerHTML = `
+        ${high?`<div style="height:${high/total*100}%;background:${RISK_HEX['High Risk']}"></div>`:''}
+        ${mid?`<div style="height:${mid/total*100}%;background:${RISK_HEX['Mid Risk']}"></div>`:''}
+        ${low?`<div style="height:${low/total*100}%;background:${RISK_HEX['Low Risk']}"></div>`:''}
+      `;
+    }
+    col.appendChild(stack);
+    const lbl = document.createElement('div');
+    lbl.className='tlabel';
+    lbl.textContent = labelOrNotSet(m).split(' ')[0]+' '+total;
+    col.appendChild(lbl);
+    col.onclick = ()=>{
+      if(dashState.months.has(m) && dashState.months.size===1){ dashState.months = new Set(months); }
+      else { dashState.months = new Set([m]); }
+      dashState.page=1; renderDashboard();
+    };
+    el.appendChild(col);
+  });
+}
+function matchesNonMonth(r){
+  const q = dashState.fstdSearch.trim().toLowerCase();
+  return dashState.risks.has(r.risk||'Unknown') && dashState.cats.has(r.category||'') && dashState.reps.has(r.repetition||'') &&
+    dashState.status.has(r.closed?'closed':'open') &&
+    (q==='' || (r.fstd||'').toLowerCase().includes(q) || (r.details||'').toLowerCase().includes(q) || String(r.sr||'').toLowerCase().includes(q));
+}
+
+function riskBadgeClass(risk){
+  if(risk==='High Risk') return 'high';
+  if(risk==='Mid Risk') return 'mid';
+  if(risk==='Low Risk') return 'low';
+  return '';
+}
+
+function renderTable(){
+  const list = dashFiltered();
+  document.getElementById('tblTotal').textContent = DATA.length;
+  const totalPages = Math.max(1, Math.ceil(list.length/DASH_PAGE_SIZE));
+  if(dashState.page > totalPages) dashState.page = totalPages;
+  const start = (dashState.page-1)*DASH_PAGE_SIZE;
+  const pageItems = list.slice(start, start+DASH_PAGE_SIZE);
+  document.getElementById('tblCount').textContent = pageItems.length;
+
+  const body = document.getElementById('tblBody');
+  body.innerHTML = '';
+  if(list.length===0){
+    body.innerHTML = `<tr><td colspan="8"><div class="empty-state">No items match the current filters</div></td></tr>`;
+  }
+  pageItems.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="td-sr">${escHtml(r.no ?? '')}</td>
+      <td>${escHtml(labelOrNotSet(r.month))}</td>
+      <td>${(!r.fstd || r.fstd==='N/A')?'—':escHtml(r.fstd)}</td>
+      <td class="td-sr">${escHtml(r.sr)||'—'}</td>
+      <td class="td-details">${escHtml((r.details||'').slice(0,90))}${(r.details||'').length>90?'…':''}</td>
+      <td class="td-cat">${escHtml(labelOrNotSet(r.category))}</td>
+      <td><span class="badge ${riskBadgeClass(r.risk)}">${RISK_LABEL[r.risk]||'Unknown'}</span></td>
+      <td><span class="badge ${r.closed?'closed':'open'}">${r.closed?'Closed':'Open'}</span></td>
+    `;
+    const detailRow = document.createElement('tr');
+    detailRow.className = 'row-detail';
+    detailRow.innerHTML = `<td colspan="8">
+      <div class="rd-grid">
+        <div class="rd-block"><b>Full Details</b>${escHtml(r.details)||'—'}</div>
+        <div class="rd-block"><b>Repetition</b>${escHtml(r.repetition)||'—'}</div>
+        <div class="rd-block"><b>Current Status</b>${escHtml(r.status)||'—'}</div>
+        <div class="rd-block"><b>Corrective Action</b>${escHtml(r.action)||'—'}</div>
+      </div>
+    </td>`;
+    tr.onclick = ()=>{ detailRow.classList.toggle('show'); };
+    body.appendChild(tr);
+    body.appendChild(detailRow);
+  });
+
+  const pager = document.getElementById('pager'); pager.innerHTML='';
+  for(let p=1;p<=totalPages;p++){
+    const b = document.createElement('button');
+    b.textContent = p;
+    if(p===dashState.page) b.className='active';
+    b.onclick = ()=>{ dashState.page=p; renderTable(); window.scrollTo({top:document.querySelector('.table-panel').offsetTop-20,behavior:'smooth'}); };
+    pager.appendChild(b);
+  }
+}
+
+document.getElementById('fstdSearch').addEventListener('input', e=>{
+  dashState.fstdSearch = e.target.value; dashState.page=1; renderDashboard();
+});
+document.getElementById('resetFiltersBtn').addEventListener('click', ()=>{
+  dashState.months = new Set(currentMonthOrder());
+  dashState.risks = new Set(['High Risk','Mid Risk','Low Risk','Unknown']);
+  dashState.cats = new Set(currentCats());
+  dashState.reps = new Set(currentReps());
+  dashState.status = new Set(['open','closed']);
+  dashState.fstdSearch = '';
+  dashState.page = 1;
+  document.getElementById('fstdSearch').value='';
+  renderDashboard();
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+initApp();
+</script>
+</body>
+</html>
